@@ -128,6 +128,7 @@ export interface Database {
           radar_scored_at: string | null;
           radar_dismissed: boolean;
           content_updated_at: string | null;
+          scheduled_publish_at: string | null;
           published_at: string;
           created_at: string;
           updated_at: string;
@@ -165,6 +166,7 @@ export interface Database {
           radar_scored_at?: string | null;
           radar_dismissed?: boolean;
           content_updated_at?: string | null;
+          scheduled_publish_at?: string | null;
           published_at?: string;
           created_at?: string;
           updated_at?: string;

@@ -10,7 +10,7 @@ import { checkArticleCompliance, type ComplianceViolation } from '../utils/artic
 import { findAiTells } from '../utils/aiTells';
 import { sanitizeHtml } from '../utils/htmlSanitizer';
 import { getVideoEmbedUrl, getVideoThumbnail, isEmbeddableVideoUrl } from '../utils/videoEmbed';
-import { Search, Filter, RefreshCw, Eye, Calendar, Pencil, Trash2, X, Save, CheckCircle, Share2, Send, Copy, CheckCheck, Facebook, MessageCircle, Bell, Plus, Sparkles, AlertTriangle, Image as ImageIcon, Video, FileText, Pin, Archive } from 'lucide-react';
+import { Search, Filter, RefreshCw, Eye, Calendar, Pencil, Trash2, X, Save, CheckCircle, Share2, Send, Copy, CheckCheck, Facebook, MessageCircle, Bell, Plus, Sparkles, AlertTriangle, Image as ImageIcon, Video, FileText, Pin, Archive, Clock } from 'lucide-react';
 import { formatDistanceToNow } from '../utils/date';
 
 // Posts to the CelebUD Facebook Page + Telegram channel via the
@@ -89,6 +89,8 @@ interface Article {
   is_published?: boolean;
   /** Set once an article has been rewritten or saved by an editor. */
   enriched_at?: string | null;
+  /** When set, the article is hidden until this moment, then published automatically. */
+  scheduled_publish_at?: string | null;
   seo_title: string | null;
   seo_keywords: string | null;
   categories: {
@@ -96,6 +98,24 @@ interface Article {
     name: string;
     slug: string;
   } | null;
+}
+
+// ---- Scheduled publishing helpers -------------------------------------
+// <input type="datetime-local"> works in the editor's own time zone; the
+// database stores an exact moment (UTC). Readers are mostly in Lagos, so the
+// editor also shows the Lagos time of the chosen moment.
+function toLocalInput(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime()) || d.getTime() <= Date.now()) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtWhen(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleString('en-GB', {
+    weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true,
+    ...(timeZone ? { timeZone } : {}),
+  });
 }
 
 export function ArticleManagement() {
@@ -188,6 +208,7 @@ export function ArticleManagement() {
     is_pinned: false,
     seo_title: '',
     seo_keywords: '',
+    schedule_at: '',
   });
   const [saving, setSaving] = useState(false);
   const [aiTopic, setAiTopic] = useState('');
@@ -635,7 +656,9 @@ export function ArticleManagement() {
         .select('id, title, content, is_pinned')
         .eq('media_type', 'article')
         .eq('is_manual', true)
-        .eq('is_published', false);
+        .eq('is_published', false)
+        // Scheduled articles are hidden on purpose until their time.
+        .is('scheduled_publish_at', null);
       if (error) throw error;
 
       const rows = (data as { id: string; title: string; content: string | null; is_pinned: boolean | null }[]) || [];
@@ -917,6 +940,7 @@ export function ArticleManagement() {
           is_manual,
           is_published,
           enriched_at,
+          scheduled_publish_at,
           seo_title,
           seo_keywords,
           categories:category_id (
@@ -1024,6 +1048,7 @@ export function ArticleManagement() {
       is_pinned: article.is_pinned || false,
       seo_title: article.seo_title || '',
       seo_keywords: article.seo_keywords || '',
+      schedule_at: toLocalInput(article.scheduled_publish_at),
     });
 
     resetBioPanel();
@@ -1086,6 +1111,7 @@ export function ArticleManagement() {
       is_pinned: false,
       seo_title: '',
       seo_keywords: '',
+      schedule_at: '',
     });
     resetBioPanel();
   };
@@ -1263,6 +1289,7 @@ export function ArticleManagement() {
         is_pinned: false,
         seo_title: draft.seo_title || '',
         seo_keywords: draft.seo_keywords || '',
+        schedule_at: '',
       });
       setAiGenerated(true);
     } catch (err: unknown) {
@@ -1658,6 +1685,18 @@ export function ArticleManagement() {
         : null;
       const willPublish = !compliance || compliance.passed;
 
+      // Scheduled publishing: a future date/time keeps the article hidden
+      // and the database publishes it at that moment (cron job
+      // publish-scheduled-articles, every minute). A save that fails the
+      // structure gate is never scheduled — it must be fixed first.
+      const scheduleAt = editForm.schedule_at ? new Date(editForm.schedule_at) : null;
+      if (scheduleAt && Number.isNaN(scheduleAt.getTime())) throw new Error('The scheduled date/time is not valid.');
+      if (scheduleAt && scheduleAt.getTime() <= Date.now() + 60_000) {
+        alert('The scheduled time has to be at least a couple of minutes from now. Clear it to publish immediately.');
+        return;
+      }
+      const scheduleIso = scheduleAt && willPublish ? scheduleAt.toISOString() : null;
+
       if (compliance && !compliance.passed) {
         setPublishBlockedBy(compliance.violations.filter((v) => v.severity === 'blocking'));
       }
@@ -1715,7 +1754,9 @@ export function ArticleManagement() {
         // live — UNLESS it fails the structure gate above, in which case it
         // saves (nothing is lost) but stays hidden until fixed, the same
         // is_published mechanism already used to hold back fetched teasers.
-        is_published: willPublish,
+        is_published: willPublish && !scheduleIso,
+        scheduled_publish_at: scheduleIso,
+        ...(scheduleIso ? { published_at: scheduleIso } : {}),
       };
 
       const { data: savedRow, error } = editingArticle
@@ -1741,6 +1782,9 @@ export function ArticleManagement() {
       setEditingArticle(null);
       setIsCreatingNew(false);
       fetchArticles();
+      if (scheduleIso) {
+        alert(`Scheduled. It will go live on ${fmtWhen(scheduleIso)} your time (${fmtWhen(scheduleIso, 'Africa/Lagos')} in Lagos). It stays hidden until then.`);
+      }
       if (autoLinked.length > 0) {
         alert(
           `Saved. CelebUD added ${autoLinked.length} link${autoLinked.length === 1 ? '' : 's'} to related articles:\n\n${describeLinks(autoLinked)}\n\n` +
@@ -2597,7 +2641,14 @@ export function ArticleManagement() {
                           <Pin className="w-3 h-3" /> Pinned
                         </span>
                       )}
-                      {article.is_published === false && (article.external_url && !article.is_manual && article.enriched_at && article.content ? (
+                      {article.is_published === false && article.scheduled_publish_at ? (
+                        <span
+                          className="flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-blue-800 bg-blue-100 rounded-full flex-shrink-0"
+                          title={`Goes live automatically: ${fmtWhen(article.scheduled_publish_at, 'Africa/Lagos')} in Lagos`}
+                        >
+                          <Clock className="w-3 h-3" /> Scheduled · {fmtWhen(article.scheduled_publish_at)}
+                        </span>
+                      ) : article.is_published === false && (article.external_url && !article.is_manual && article.enriched_at && article.content ? (
                         <span
                           className="flex items-center gap-1 px-2 py-0.5 text-xs font-bold text-amber-900 bg-amber-100 rounded-full flex-shrink-0"
                           title="Rewritten from a news source. Open with Edit, add CelebUD's own angle, then Save to publish."
@@ -3266,7 +3317,44 @@ export function ArticleManagement() {
               </div>
             </div>
 
-            <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-6 py-4 flex items-center justify-end gap-3 rounded-b-2xl">
+            <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-6 py-4 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl">
+              {/* Scheduling only applies to something not yet live: a new
+                  article, a draft, or one already scheduled. Re-scheduling a
+                  live article would take it down, so it isn't offered. */}
+              {(!editingArticle || editingArticle.is_published === false) && (
+                <div className="mr-auto flex flex-wrap items-center gap-2 text-sm">
+                  <Clock className="w-4 h-4 text-blue-600" />
+                  <label htmlFor="schedule-at" className="font-medium text-gray-700">Publish</label>
+                  <input
+                    id="schedule-at"
+                    type="datetime-local"
+                    value={editForm.schedule_at}
+                    min={toLocalInput(new Date(Date.now() + 5 * 60_000).toISOString())}
+                    onChange={(e) => setEditForm({ ...editForm, schedule_at: e.target.value })}
+                    className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    title="Leave empty to publish as soon as you save"
+                  />
+                  {editForm.schedule_at ? (
+                    <>
+                      <span className="text-xs text-gray-500">
+                        {(() => {
+                          const d = new Date(editForm.schedule_at);
+                          return Number.isNaN(d.getTime()) ? '' : `= ${fmtWhen(d.toISOString(), 'Africa/Lagos')} in Lagos`;
+                        })()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditForm({ ...editForm, schedule_at: '' })}
+                        className="text-xs font-semibold text-gray-500 hover:text-red-600 underline"
+                      >
+                        Clear (publish now)
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-xs text-gray-500">empty = publish now</span>
+                  )}
+                </div>
+              )}
               <button
                 onClick={closeEditor}
                 className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
@@ -3279,7 +3367,11 @@ export function ArticleManagement() {
                 className="flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <Save className="w-4 h-4" />
-                {saving ? 'Saving...' : editingArticle ? 'Save Changes' : 'Create Article'}
+                {saving
+                  ? 'Saving...'
+                  : editForm.schedule_at && (!editingArticle || editingArticle.is_published === false)
+                    ? 'Schedule'
+                    : editingArticle ? 'Save Changes' : 'Create Article'}
               </button>
             </div>
           </div>
