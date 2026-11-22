@@ -12,6 +12,7 @@ import { WhatsAppChannelBanner } from '../components/WhatsAppChannelBanner';
 import { ReaderToolsStrip } from '../components/ReaderToolsStrip';
 import { WhatsAppFloatingButton } from '../components/WhatsAppFloatingButton';
 import { SocialMediaGrid } from '../components/SocialLinks';
+import { VideoShelf } from '../components/VideoShelf';
 import { Loader2, LayoutGrid, List, Clock } from 'lucide-react';
 import { useHomepageData } from '../hooks/useHomepageData';
 import { formatDistanceToNow } from '../utils/date';
@@ -206,7 +207,7 @@ function HomePage() {
               <p className="text-gray-500 text-sm mt-1">
                 {searchParam
                   ? `Found ${totalCount} ${totalCount === 1 ? 'result' : 'results'}`
-                  : 'Fresh updates and trending news'}
+                  : categoryParam === 'video' ? 'Watch the latest from CelebUD' : 'Fresh updates and trending news'}
               </p>
             </div>
             <div className="hidden sm:flex items-center gap-1 bg-gray-100 rounded-lg p-1">
@@ -227,7 +228,9 @@ function HomePage() {
             </div>
           </div>
 
-          {isLoading ? (
+          {categoryParam === 'video' && !searchParam ? (
+            <VideoShelf />
+          ) : isLoading ? (
             <div className="flex justify-center py-16">
               <Loader2 className="w-8 h-8 animate-spin text-red-600" />
             </div>
