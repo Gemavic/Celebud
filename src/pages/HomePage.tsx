@@ -28,10 +28,17 @@ const ContentLicensing = lazy(() => import('../components/ContentLicensing').the
 
 function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  // Section pages (News, Politics, ...) read like a newspaper: list by
+  // default. The front page and Video stay a picture grid. A reader's own
+  // choice of the toggle wins until they move to another section.
+  const [viewChoice, setViewChoice] = useState<{ key: string; mode: 'grid' | 'list' } | null>(null);
 
   const categoryParam = searchParams.get('category');
   const searchParam = searchParams.get('search');
+  const viewKey = `${categoryParam || ''}|${searchParam || ''}`;
+  const defaultView: 'grid' | 'list' = (categoryParam && categoryParam !== 'video') || searchParam ? 'list' : 'grid';
+  const viewMode = viewChoice && viewChoice.key === viewKey ? viewChoice.mode : defaultView;
+  const setViewMode = (mode: 'grid' | 'list') => setViewChoice({ key: viewKey, mode });
   const pageParam = parseInt(searchParams.get('page') || '1', 10);
 
   const currentPage = pageParam > 0 ? pageParam : 1;
