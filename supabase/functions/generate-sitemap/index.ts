@@ -107,10 +107,26 @@ Deno.serve(async (req: Request) => {
         .limit(1000);
       if (error) throw error;
 
+      // Search Console reports an EMPTY sitemap as an error, and on quiet
+      // days (no original in the last 48h) this one was empty. Fall back to
+      // the five most recent originals so it is always valid.
+      let newsArticles = articles || [];
+      if (newsArticles.length === 0) {
+        const { data: recent, error: recentError } = await supabase
+          .from('media_content')
+          .select('id, slug, title, description, updated_at, published_at')
+          .eq('is_published', true)
+          .eq('is_manual', true)
+          .order('published_at', { ascending: false })
+          .limit(5);
+        if (recentError) throw recentError;
+        newsArticles = recent || [];
+      }
+
       let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
       xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ';
       xml += 'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n';
-      (articles || []).forEach((a: Article) => {
+      newsArticles.forEach((a: Article) => {
         xml += '  <url>\n';
         xml += `    <loc>${SITE_URL}${articlePath(a)}</loc>\n`;
         xml += '    <news:news>\n';
