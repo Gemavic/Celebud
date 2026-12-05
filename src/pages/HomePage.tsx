@@ -409,6 +409,16 @@ function HomePage() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/scholarships" className="hover:text-white transition-colors">
+                    Scholarship Finder
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/move-to-canada" className="hover:text-white transition-colors">
+                    Move to Canada Toolkit
+                  </Link>
+                </li>
+                <li>
                   <a href={partnerUrl('footer')} target="_blank" rel={SPONSORED_REL} onClick={() => trackPartnerClick('footer')} className="hover:text-white transition-colors">
                     Dates.care <span className="text-xs text-gray-400">(Sponsored partner)</span>
                   </a>

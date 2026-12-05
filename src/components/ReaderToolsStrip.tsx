@@ -1,10 +1,18 @@
 // Homepage entry points for the reader-facing tools, so they are found from
 // the top of the site rather than only from footer links.
 import { Link } from 'react-router-dom';
-import { Heart, Plane, Send } from 'lucide-react';
+import { GraduationCap, Heart, Plane, Send } from 'lucide-react';
 import { PartnerCard } from './PartnerCard';
 
 const ITEMS = [
+  {
+    to: '/scholarships',
+    icon: GraduationCap,
+    title: 'Scholarship Finder',
+    text: 'Scholarships you can apply for from your country, with deadlines from each official site.',
+    cta: 'Find scholarships',
+    tone: 'text-purple-600 bg-purple-50',
+  },
   {
     to: '/tributes/submit',
     icon: Heart,
@@ -37,7 +45,7 @@ export function ReaderToolsStrip() {
         </span>
         <span className="font-semibold text-red-300 group-hover:underline whitespace-nowrap">Check your score →</span>
       </Link>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {ITEMS.map(({ to, icon: Icon, title, text, cta, tone }) => (
           <Link key={to} to={to}
             className="group flex items-start gap-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md hover:border-gray-200 transition">
