@@ -6,8 +6,8 @@
 //                     (CBN publishes no Canadian dollar rate)
 //   boc-rate          Bank of Canada policy interest rate (one row per change)
 //   express-entry     every IRCC Express Entry round: minimum CRS + invitations
-//   proof-of-funds    IRCC settlement funds table, dated by the page's own
-//                     "Date modified", so a row appears only when IRCC changes it
+//   proof-of-funds    IRCC settlement funds table, stored again only when
+//                     IRCC changes the amounts
 //
 // Every row carries the source URL it came from. Rows are upserted on
 // (tracker, observed_on, label), so re-running is harmless. Each source is
@@ -104,37 +104,53 @@ async function expressEntry(): Promise<Row[]> {
     const size = num(r.drawSize);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(crs > 0)) continue;
     if (d < '2024-01-01') continue;
-    const name = String(r.drawName ?? 'Draw').replace(/\s+/g, ' ').trim().slice(0, 100);
-    const no = r.drawNumber ? ` #${String(r.drawNumber).trim()}` : '';
+    // The label is the draw type alone ("Canadian Experience Class"), so
+    // draws of one type chart as one line; IRCC's yearly "2026-Version 3"
+    // suffix and the round number go in the note.
+    const raw = String(r.drawName ?? 'Draw').replace(/\s+/g, ' ').trim();
+    const name = raw.replace(/,?\s*\(?\d{4}\s*-\s*Version\s*\d+\)?/i, '').replace(/\s*\(Version\s*\d+\)/i, '')
+      .replace(/^French-Language/i, 'French-language').trim().slice(0, 120) || 'Draw';
+    const no = r.drawNumber ? `Round #${String(r.drawNumber).trim()}` : '';
     rows.push({
-      tracker: 'express-entry', observed_on: d, value: crs, label: `${name}${no}`.slice(0, 120),
-      extra: size > 0 ? size : null, source_url: EE_PAGE, note: null,
+      tracker: 'express-entry', observed_on: d, value: crs, label: name,
+      extra: size > 0 ? size : null, source_url: EE_PAGE, note: [no, raw !== name ? raw : ''].filter(Boolean).join(' · ').slice(0, 300) || null,
     });
   }
   return rows;
 }
 
 // --- IRCC proof of funds ---------------------------------------------------
-async function proofOfFunds(): Promise<Row[]> {
-  const r = await fetch(POF_PAGE, { headers: UA });
+// Parsed from IRCC's table. A new set of rows is stored (dated today) only
+// when the amounts differ from the last stored set, so the history shows
+// exactly when IRCC changed them.
+async function proofOfFunds(supabase: ReturnType<typeof createClient>): Promise<Row[]> {
+  const r = await fetch(POF_PAGE, { headers: { ...UA, 'Accept': 'text/html', 'Accept-Language': 'en-CA,en;q=0.9' } });
   if (!r.ok) throw new Error(`proof of funds -> HTTP ${r.status}`);
   const html = await r.text();
-  const modified = (html.match(/dateModified[^>]*>\s*(\d{4}-\d{2}-\d{2})/) || html.match(/Date modified:[\s\S]{0,200}?(\d{4}-\d{2}-\d{2})/) || [])[1];
-  if (!modified) throw new Error('proof of funds: no Date modified on page');
-  // The first table on the page is "Number of family members | Funds required".
-  const table = (html.match(/<table[\s\S]*?<\/table>/i) || [])[0] || '';
-  const rows: Row[] = [];
+  const tables = html.match(/<table[\s\S]*?<\/table>/gi) || [];
+  const table = tables.find((t) => /family members/i.test(t)) || tables[0] || '';
+  const parsed: { label: string; value: number }[] = [];
   for (const tr of table.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
-    const cells = (tr.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map((c) => c.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim());
+    const cells = (tr.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map((c) => c.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim());
     if (cells.length < 2) continue;
-    const who = cells[0];
     const amount = num(cells[1]);
     if (!(amount > 1000)) continue;
-    const label = /^\d+$/.test(who) ? `${who} ${who === '1' ? 'person' : 'people'}` : who.slice(0, 120);
-    rows.push({ tracker: 'proof-of-funds', observed_on: modified, value: amount, label, source_url: POF_PAGE, note: 'Canadian dollars' });
+    const who = cells[0];
+    const label = /^\d+$/.test(who) ? `${who} ${who === '1' ? 'person' : 'people'}` : who.replace(/^For each/i, 'Each').slice(0, 120);
+    parsed.push({ label, value: amount });
   }
-  if (rows.length < 5) throw new Error(`proof of funds: parsed only ${rows.length} rows`);
-  return rows;
+  if (parsed.length < 5) {
+    const title = (html.match(/<title>([^<]*)/i) || [])[1] || '';
+    throw new Error(`proof of funds: parsed ${parsed.length} rows (page ${html.length} bytes, ${tables.length} tables, title "${title.slice(0, 80)}")`);
+  }
+  const { data: last } = await supabase.from('tracker_entries').select('observed_on, label, value')
+    .eq('tracker', 'proof-of-funds').order('observed_on', { ascending: false }).limit(20);
+  const lastDay = last?.[0]?.observed_on;
+  const lastSet = new Map((last || []).filter((x) => x.observed_on === lastDay).map((x) => [x.label, Number(x.value)]));
+  const same = lastSet.size === parsed.length && parsed.every((p) => lastSet.get(p.label) === p.value);
+  if (same) return [];
+  const today = isoDay(new Date());
+  return parsed.map((p) => ({ tracker: 'proof-of-funds', observed_on: today, value: p.value, label: p.label, source_url: POF_PAGE, note: 'Canadian dollars' }));
 }
 
 Deno.serve(async (req: Request) => {
@@ -174,7 +190,7 @@ Deno.serve(async (req: Request) => {
   });
   await run('boc-rate', async () => save('boc-rate', await bocPolicy()));
   await run('express-entry', async () => save('express-entry', await expressEntry()));
-  await run('proof-of-funds', async () => save('proof-of-funds', await proofOfFunds()));
+  await run('proof-of-funds', async () => { const rows = await proofOfFunds(supabase); if (rows.length) await save('proof-of-funds', rows); else report['proof-of-funds'] = 'unchanged'; });
 
   const failed = Object.values(report).some((v) => v.startsWith('FAILED'));
   return new Response(JSON.stringify({ ok: !failed, since, report }), {

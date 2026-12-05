@@ -262,7 +262,7 @@ const SITE_FOOTER = `<footer><nav aria-label="Site"><ul>
 <li><a href="/">Home</a></li>
 <li><a href="/originals">CelebUD Originals</a></li>
 <li><a href="/fin-advisor">Fin-Advisor</a></li>
-<li><a href="/election-2027">Election 2027</a></li>
+<li><a href="/move-to-canada">Move to Canada</a></li>
 <li><a href="/trackers">Trackers</a></li>
 <li><a href="/tributes/submit">Send us a tribute</a></li>
 <li><a href="/about">About CelebUD</a></li>
@@ -348,17 +348,62 @@ export async function renderRequest(req: Request): Promise<Response> {
   const path = searchParams.get('path') || '/';
 
   try {
+    // --- /move-to-canada: the toolkit. The calculator runs in the browser;
+    // crawlers get the live data it draws on (latest IRCC draws, proof of
+    // funds converted at today's official rate) and the explainer text.
+    if (path.replace(/\/+$/, '') === '/move-to-canada') {
+      const [dr, fr, rr] = await Promise.all([
+        supabase.from('tracker_entries').select('observed_on, value, label, extra').eq('tracker', 'express-entry').order('observed_on', { ascending: false }).limit(12),
+        supabase.from('tracker_entries').select('label, value, observed_on').eq('tracker', 'proof-of-funds').order('observed_on', { ascending: false }).limit(20),
+        supabase.from('tracker_entries').select('value, observed_on').eq('tracker', 'ngn-cad').order('observed_on', { ascending: false }).limit(1).maybeSingle(),
+      ]);
+      const draws = dr.data || [];
+      const fAll = fr.data || [];
+      const funds = fAll.filter((f) => f.observed_on === fAll[0]?.observed_on).sort((a, b) => Number(a.value) - Number(b.value));
+      const rate = rr.data ? Number(rr.data.value) : 0;
+      const drawTable = draws.length ? `<h2>Latest Express Entry draws</h2><p>Minimum CRS score invited in each round, from IRCC, updated daily.</p><table><thead><tr><th>Date</th><th>Draw</th><th>Minimum CRS</th><th>Invited</th></tr></thead><tbody>${draws.map((d) => `<tr><td>${escapeHtml(d.observed_on)}</td><td>${escapeHtml(d.label || '')}</td><td>${Number(d.value)}</td><td>${d.extra != null ? Number(d.extra).toLocaleString('en') : ''}</td></tr>`).join('')}</tbody></table>` : '';
+      const fundTable = funds.length ? `<h2>Proof of funds, in naira</h2><p>Settlement funds IRCC asks Federal Skilled Worker and Federal Skilled Trades applicants to show${rate ? `, converted at the official rate of ₦${rate.toLocaleString('en')} per C$1 (${escapeHtml(rr.data!.observed_on)})` : ''}. Not needed under the Canadian Experience Class, or with a valid job offer and authorisation to work in Canada.</p><table><thead><tr><th>Family size</th><th>Funds required (C$)</th>${rate ? '<th>In naira</th>' : ''}</tr></thead><tbody>${funds.map((f) => `<tr><td>${escapeHtml(f.label)}</td><td>C$${Number(f.value).toLocaleString('en')}</td>${rate ? `<td>₦${Math.round(Number(f.value) * rate).toLocaleString('en')}</td>` : ''}</tr>`).join('')}</tbody></table>` : '';
+      const title = 'Move to Canada Toolkit: CRS Calculator, Latest Express Entry Draws & Proof of Funds in Naira | CelebUD';
+      const description = "Estimate your Express Entry CRS score, compare it with the latest real draws from IRCC, and see the proof of funds you need in naira at today's official rate.";
+      const url = `${SITE_URL}/move-to-canada`;
+      return new Response(
+        baseHtml({
+          title, description, url, type: 'website',
+          jsonLd: { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'CelebUD Move to Canada toolkit', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'CAD' }, description, url },
+          bodyHtml: `<main><h1>Where do you stand for Express Entry?</h1>
+<p>Estimate your CRS score, see how it compares with the draws IRCC has actually held, and work out the settlement funds you need in naira. Draws, rates and fund amounts update daily from IRCC, the Central Bank of Nigeria and the Bank of Canada.</p>
+${drawTable}${fundTable}
+<h2>How the CRS score works</h2>
+<p>Express Entry ranks every candidate in the pool out of 1,200 points. Up to 600 come from you: your age (the most points between 20 and 29), your education, your English or French test, and your work experience in and outside Canada. A further 100 come from combinations of these, such as a strong language score together with a degree, called skill transferability. The last 600 are additional points, and a provincial nomination alone is worth all 600.</p>
+<p>IRCC holds draws every few weeks and invites everyone above a cut-off score. General and Canadian Experience Class draws are open to anyone who qualifies for the programme; category draws are for people with French skills or recent experience in a listed occupation, and their cut-offs are often much lower.</p>
+<h2>The quickest ways to raise your score</h2>
+<ul><li>Retake the language test: moving every ability from CLB 8 to CLB 9 adds up to 32 core points and raises skill-transferability points.</li>
+<li>Learn French: NCLC 7 in all four abilities is worth up to 50 extra points and opens the French-language draws.</li>
+<li>Get every credential assessed with an Educational Credential Assessment (ECA).</li>
+<li>Look at provincial programmes: a nomination adds 600 points.</li></ul>
+<p>Job-offer points were removed in March 2025. This toolkit is general information, not immigration advice; check IRCC, and use a licensed consultant (RCIC) or lawyer if you pay anyone for help.</p>
+<p><a href="/trackers">Naira rates, every Express Entry draw and the Bank of Canada rate</a></p></main>`,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8' } },
+      );
+    }
+
     // --- /trackers: the recorded figures, so crawlers see the real data ---
     if (path.replace(/\/+$/, '') === '/trackers') {
-      const { data: entries } = await supabase
+      const TRACKER_IDS = ['ngn-cad', 'ngn-usd', 'ngn-gbp', 'express-entry', 'boc-rate', 'fuel-price'];
+      const lists = await Promise.all(TRACKER_IDS.map((t) => supabase
         .from('tracker_entries')
         .select('tracker, observed_on, value, label, extra, source_url, note')
+        .eq('tracker', t)
         .order('observed_on', { ascending: false })
-        .limit(400);
+        .limit(30)));
+      const entries = lists.flatMap((r) => r.data || []);
       const NAMES: Record<string, [string, string]> = {
         'ngn-cad': ['Naira to Canadian dollar', 'Naira per C$1'],
         'ngn-usd': ['Naira to US dollar', 'Naira per US$1'],
+        'ngn-gbp': ['Naira to British pound', 'Naira per £1'],
         'express-entry': ['Express Entry draws', 'Minimum CRS score'],
+        'boc-rate': ['Bank of Canada interest rate', 'Policy rate (%)'],
         'fuel-price': ['Petrol pump price', 'Naira per litre'],
       };
       const sections = Object.entries(NAMES).map(([id, [name, unit]]) => {
@@ -369,14 +414,14 @@ export async function renderRequest(req: Request): Promise<Response> {
           : '';
         return body ? `<h2>${name}</h2>${body}` : '';
       }).join('');
-      const title = `Naira rates, Express Entry draws & petrol prices — CelebUD Trackers`;
-      const description = 'Naira to Canadian and US dollar, every Express Entry draw, and petrol pump prices, recorded over time with sources by CelebUD editors.';
+      const title = `Naira Exchange Rates, Express Entry Draws & Bank of Canada Rate — CelebUD Trackers`;
+      const description = 'Official naira rates against the Canadian dollar, US dollar and pound, every Express Entry draw, and the Bank of Canada rate, updated daily from CBN, Bank of Canada and IRCC.';
       const url = `${SITE_URL}/trackers`;
       return new Response(
         baseHtml({
           title, description, url, type: 'website',
           jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url },
-          bodyHtml: `<main><h1>The numbers that shape life between Nigeria and Canada</h1><p>Recorded by our editors over time, every figure with its source.</p>${sections}</main>`,
+          bodyHtml: `<main><h1>The numbers that shape life between Nigeria and Canada</h1><p>Updated every day from the Central Bank of Nigeria, the Bank of Canada and IRCC. Every figure links to its source.</p>${sections}<p>See also the <a href="/move-to-canada">Move to Canada toolkit</a>: CRS score calculator, latest draws and proof of funds in naira.</p></main>`,
           ...((entries || []).length ? {} : { robots: 'noindex,follow' }),
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8' } },

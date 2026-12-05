@@ -60,7 +60,7 @@ html.ssr #root{visibility:hidden;position:absolute;top:0;left:0;width:100%;heigh
 
 const TOP_BAR = `<header class="ssr-top"><div>
 <a class="logo" href="/">Celeb<span>UD</span></a>
-<a href="/election-2027" style="color:#dc2626">Election 2027</a>
+<a href="/move-to-canada" style="color:#dc2626">Move to Canada</a>
 <a href="/?category=news">News</a><a href="/?category=politics">Politics</a>
 <a href="/?category=entertainment">Entertainment</a><a href="/fin-advisor">Fin-Advisor</a>
 </div></header>`;

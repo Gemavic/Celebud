@@ -106,7 +106,7 @@ def main():
     articles = [u.replace(SITE, "").replace("https://www.celebud.com", "") for u in locs if "/article/" in u][:3]
 
     for path, words in [("/", 300), ("/about", 150), ("/contact", 60), ("/privacy", 300),
-                        ("/editorial-standards", 150), ("/election-2027", 150)]:
+                        ("/editorial-standards", 150), ("/move-to-canada", 150), ("/trackers", 150)]:
         check_page(path, words)
     for path in articles:
         check_page(path, 250)

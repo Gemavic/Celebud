@@ -1,7 +1,7 @@
 // Tracker definitions shared by the public /trackers page and the admin
 // Newsroom tab where editors record new figures.
 
-export type TrackerId = 'ngn-cad' | 'ngn-usd' | 'express-entry' | 'fuel-price';
+export type TrackerId = 'ngn-cad' | 'ngn-usd' | 'ngn-gbp' | 'express-entry' | 'boc-rate' | 'fuel-price';
 
 export interface TrackerDef {
   id: TrackerId;
@@ -14,6 +14,8 @@ export interface TrackerDef {
   labelExamples: string[];
   extraLabel?: string;
   sourceHint: string;
+  /** Filled every day by the update-trackers function from an official source. */
+  automated?: string;
 }
 
 const naira = (v: number) => `₦${v.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
@@ -28,6 +30,7 @@ export const TRACKERS: TrackerDef[] = [
     labelName: 'Market',
     labelExamples: ['Official (CBN)', 'Parallel market'],
     sourceHint: 'CBN website for the official rate; note where a parallel-market figure came from.',
+    automated: 'Updated every day: the Central Bank of Nigeria official US dollar rate divided by the Bank of Canada US dollar rate (CBN does not publish a Canadian dollar rate).',
   },
   {
     id: 'ngn-usd',
@@ -38,6 +41,18 @@ export const TRACKERS: TrackerDef[] = [
     labelName: 'Market',
     labelExamples: ['Official (CBN)', 'Parallel market'],
     sourceHint: 'CBN website for the official rate.',
+    automated: 'Updated every day from the Central Bank of Nigeria official rate (central rate).',
+  },
+  {
+    id: 'ngn-gbp',
+    name: 'Naira to British pound',
+    blurb: 'The naira against sterling, for readers and families in the UK.',
+    valueLabel: 'Naira per £1',
+    format: naira,
+    labelName: 'Market',
+    labelExamples: ['Official (CBN)'],
+    sourceHint: 'CBN website for the official rate.',
+    automated: 'Updated every day from the Central Bank of Nigeria official rate (central rate).',
   },
   {
     id: 'express-entry',
@@ -49,6 +64,18 @@ export const TRACKERS: TrackerDef[] = [
     labelExamples: ['General', 'Canadian Experience Class', 'French-language', 'Healthcare', 'Provincial Nominee Program'],
     extraLabel: 'Invitations issued',
     sourceHint: 'IRCC "Express Entry rounds of invitations" page.',
+    automated: 'Updated every day from IRCC\'s published list of Express Entry rounds.',
+  },
+  {
+    id: 'boc-rate',
+    name: 'Bank of Canada interest rate',
+    blurb: 'The policy rate behind Canadian mortgages, car loans and savings rates. Shown each time it changes.',
+    valueLabel: 'Policy rate',
+    format: (v) => `${v.toFixed(2)}%`,
+    labelName: 'Rate',
+    labelExamples: ['Policy rate (%)'],
+    sourceHint: 'Bank of Canada.',
+    automated: 'Updated every day from the Bank of Canada.',
   },
   {
     id: 'fuel-price',

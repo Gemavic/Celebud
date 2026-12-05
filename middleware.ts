@@ -63,12 +63,12 @@ const KNOWN_EXACT = new Set([
   '/admin',
   '/trackers',
   '/tributes/submit',
-  '/election-2027',
+  '/move-to-canada',
 ]);
 
 // Parameterised and wildcard routes: /article/:id, /article/:id/:slug,
 // /author/:id, /watch/:id, /admin/*, /editorial/*.
-const KNOWN_PREFIXES = ['/article/', '/author/', '/watch/', '/admin/', '/editorial/', '/ask/', '/election-2027/'];
+const KNOWN_PREFIXES = ['/article/', '/author/', '/watch/', '/admin/', '/editorial/', '/ask/'];
 
 // Only these get the Prerender treatment from middleware. /article/* and
 // /watch/* are already handled by vercel.json rewrites (no file shadows
@@ -89,14 +89,13 @@ const PRERENDER_EXACT = new Set([
   '/fin-advisor',
   '/trackers',
   '/tributes/submit',
-  '/election-2027',
-  '/election-2027/poll',
+  '/move-to-canada',
 ]);
 
-// Election candidate profiles: /election-2027/<slug>, own Prerender branch.
-const ELECTION_CANDIDATE = /^\/election-2027\/[a-z0-9-]{3,80}$/;
-// Governorship race pages and their polls: /election-2027/governor/<state>[/poll]
-const ELECTION_GOVERNOR = /^\/election-2027\/governor\/(lagos|ogun|oyo)(\/poll)?$/;
+// The Election 2027 hub was retired in December 2026 (replaced by the Move
+// to Canada toolkit). Its addresses answer 410 Gone so Google drops them
+// promptly instead of retrying a 404 for months.
+const RETIRED_ELECTION = /^\/election-2027(\/|$)/;
 
 // Reader callouts (/ask/:slug) have their own Prerender branch, which 404s
 // an unknown slug itself — so only a well-formed slug is sent there.
@@ -111,7 +110,7 @@ const ASK_PAGE = /^\/ask\/[a-z0-9-]{3,80}$/;
 const AUTHOR_PROFILE =
   /^\/author\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function notFoundPage(pathname: string): Response {
+function notFoundPage(pathname: string, gone = false): Response {
   // Served to readers and crawlers alike — same status, same body. Serving
   // a 404 to one and a 200 to the other for the same URL is cloaking.
   const safe = pathname.replace(/[&<>"']/g, '');
@@ -135,12 +134,13 @@ function notFoundPage(pathname: string): Response {
 </head>
 <body>
   <div class="wrap">
-    <h1>Page not found</h1>
-    <p>There is no page at <code>${safe}</code>. If you typed or pasted the address, check it for a stray space or a missing letter.</p>
+    <h1>${gone ? 'This section has closed' : 'Page not found'}</h1>
+    <p>${gone ? 'CelebUD\'s Election 2027 hub has been retired. Our election coverage continues in Politics, and our new <a href="/move-to-canada">Move to Canada toolkit</a> is here.' : `There is no page at <code>${safe}</code>. If you typed or pasted the address, check it for a stray space or a missing letter.`}</p>
     <ul>
       <li><a href="/">CelebUD home</a></li>
       <li><a href="/originals">CelebUD Originals</a></li>
       <li><a href="/fin-advisor">Fin-Advisor</a></li>
+      <li><a href="/move-to-canada">Move to Canada toolkit</a></li>
       <li><a href="/about">About CelebUD</a></li>
       <li><a href="/contact">Contact</a></li>
       <li><a href="/editorial-standards">Editorial Standards</a></li>
@@ -150,7 +150,7 @@ function notFoundPage(pathname: string): Response {
 </body>
 </html>`;
   return new Response(html, {
-    status: 404,
+    status: gone ? 410 : 404,
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   });
 }
@@ -253,6 +253,8 @@ export default async function middleware(request: Request) {
       return Response.redirect(`${url.origin}/`, 301);
     }
 
+    if (RETIRED_ELECTION.test(path)) return notFoundPage(raw, true);
+
     const known =
       KNOWN_EXACT.has(path) || KNOWN_PREFIXES.some((prefix) => path.startsWith(prefix));
 
@@ -271,7 +273,7 @@ export default async function middleware(request: Request) {
 
     const ua = request.headers.get('user-agent') || '';
     const isBot = CRAWLER_UA.test(ua);
-    const prerenderable = REWRITTEN_FOR_BOTS.test(path) || PRERENDER_EXACT.has(path) || AUTHOR_PROFILE.test(path) || ASK_PAGE.test(path) || ELECTION_CANDIDATE.test(path) || ELECTION_GOVERNOR.test(path);
+    const prerenderable = REWRITTEN_FOR_BOTS.test(path) || PRERENDER_EXACT.has(path) || AUTHOR_PROFILE.test(path) || ASK_PAGE.test(path);
     if (!prerenderable) return next();
 
     const target = new URL(PRERENDER);

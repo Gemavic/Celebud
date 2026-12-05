@@ -13,7 +13,7 @@ import { partnerUrl, trackPartnerClick, SPONSORED_REL } from '../utils/partners'
 // also one tap away in the category pills on the homepage.
 const NAV_LINKS: { label: string; to: string; desktop?: boolean; xlOnly?: boolean }[] = [
   { label: 'Home', to: '/', desktop: false },
-  { label: 'Election 2027', to: '/election-2027' },
+  { label: 'Move to Canada', to: '/move-to-canada' },
   { label: 'News', to: '/?category=news' },
   { label: 'Politics', to: '/?category=politics' },
   { label: 'Society', to: '/?category=society', desktop: false },
@@ -231,7 +231,7 @@ export function Header() {
                   key={item.label}
                   to={item.to}
                   onClick={item.to === '/' ? scrollToTop : undefined}
-                  className={`${item.xlOnly ? 'hidden xl:block' : ''} px-2 xl:px-2.5 py-2 text-[13px] font-semibold uppercase border-b-2 border-transparent hover:text-red-600 hover:border-red-600 transition-colors whitespace-nowrap ${item.to === '/election-2027' ? 'text-red-600' : 'text-gray-700'}`}
+                  className={`${item.xlOnly ? 'hidden xl:block' : ''} px-2 xl:px-2.5 py-2 text-[13px] font-semibold uppercase border-b-2 border-transparent hover:text-red-600 hover:border-red-600 transition-colors whitespace-nowrap ${item.to === '/move-to-canada' ? 'text-red-600' : 'text-gray-700'}`}
                 >
                   {item.label}
                 </Link>

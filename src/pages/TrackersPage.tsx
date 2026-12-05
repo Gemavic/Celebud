@@ -45,6 +45,7 @@ function TrackerCard({ def, entries }: { def: TrackerDef; entries: TrackerEntry[
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
       <h2 className="text-xl font-bold text-gray-900">{def.name}</h2>
       <p className="text-sm text-gray-600 mt-1">{def.blurb}</p>
+      {def.automated && <p className="text-xs text-gray-500 mt-1">{def.automated}</p>}
       {entries.length === 0 ? (
         <p className="text-sm text-gray-500 mt-4">Our editors are starting this record — check back soon.</p>
       ) : (
@@ -93,13 +94,16 @@ export function TrackersPage() {
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
   useEffect(() => {
     updateMetaTags({
-      title: 'Naira rates, Express Entry draws & petrol prices — CelebUD Trackers',
-      description: 'Naira to Canadian and US dollar, every Express Entry draw, and petrol pump prices, recorded over time with sources by CelebUD editors.',
+      title: 'Naira Exchange Rates, Express Entry Draws & Bank of Canada Rate — CelebUD Trackers',
+      description: 'Official naira rates against the Canadian dollar, US dollar and pound, every Express Entry draw, and the Bank of Canada rate, updated daily from CBN, Bank of Canada and IRCC.',
       type: 'website',
     });
     (async () => {
-      const { data } = await supabase.from('tracker_entries').select('*').order('observed_on', { ascending: false }).limit(1000);
-      setEntries((data as TrackerEntry[]) || []);
+      // One query per tracker, so a daily series (rates) cannot crowd an
+      // occasional one (Express Entry draws) out of a single row limit.
+      const lists = await Promise.all(TRACKERS.map((t) => supabase.from('tracker_entries').select('*')
+        .eq('tracker', t.id).order('observed_on', { ascending: false }).limit(t.id === 'express-entry' ? 120 : 180)));
+      setEntries(lists.flatMap((r) => (r.data as TrackerEntry[]) || []));
       // Homepage "Sending money home?" links to /trackers#send-money.
       if (window.location.hash === '#send-money') {
         setTimeout(() => document.getElementById('send-money')?.scrollIntoView({ behavior: 'smooth' }), 100);
@@ -115,7 +119,7 @@ export function TrackersPage() {
         <div>
           <p className="text-sm font-bold uppercase tracking-wide text-red-600 flex items-center gap-2"><LineChart className="w-4 h-4" /> CelebUD Trackers</p>
           <h1 className="text-3xl font-bold text-gray-900 mt-1">The numbers that shape life between Nigeria and Canada</h1>
-          <p className="text-gray-600 mt-2">Recorded by our editors over time, every figure with its source.</p>
+          <p className="text-gray-600 mt-2">Updated every day from the Central Bank of Nigeria, the Bank of Canada and IRCC. Every figure links to its source.</p>
         </div>
         {/* Only trackers with recorded figures are shown: an empty "we're starting
             this record" card reads as an unfinished page to readers and to ad reviewers. */}
