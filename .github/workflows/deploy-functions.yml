@@ -76,7 +76,7 @@ jobs:
       - name: Deploy update-trackers (daily official rates + Express Entry, JWT on - cron)
         run: supabase functions deploy update-trackers --project-ref "$PROJECT_REF" --yes
 
-      - name: Deploy scholarship-check (Scholarship Finder: reads official pages, JWT on - cron + editors)
+      - name: Deploy scholarship-check (Scholarship Finder, reads official pages, JWT on - cron + editors)
         run: supabase functions deploy scholarship-check --project-ref "$PROJECT_REF" --yes
 
       - name: Deploy newsroom-ai (Newsroom page AI helpers, JWT on)
