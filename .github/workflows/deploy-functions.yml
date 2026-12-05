@@ -73,6 +73,9 @@ jobs:
       - name: Deploy election-vote (Election 2027 reader poll, JWT on - anon key)
         run: supabase functions deploy election-vote --project-ref "$PROJECT_REF" --yes
 
+      - name: Deploy update-trackers (daily official rates + Express Entry, JWT on - cron)
+        run: supabase functions deploy update-trackers --project-ref "$PROJECT_REF" --yes
+
       - name: Deploy newsroom-ai (Newsroom page AI helpers, JWT on)
         run: supabase functions deploy newsroom-ai --project-ref "$PROJECT_REF" --yes
 
