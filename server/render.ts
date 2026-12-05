@@ -263,6 +263,7 @@ const SITE_FOOTER = `<footer><nav aria-label="Site"><ul>
 <li><a href="/originals">CelebUD Originals</a></li>
 <li><a href="/fin-advisor">Fin-Advisor</a></li>
 <li><a href="/move-to-canada">Move to Canada</a></li>
+<li><a href="/scholarships">Scholarship Finder</a></li>
 <li><a href="/trackers">Trackers</a></li>
 <li><a href="/tributes/submit">Send us a tribute</a></li>
 <li><a href="/about">About CelebUD</a></li>
@@ -348,6 +349,62 @@ export async function renderRequest(req: Request): Promise<Response> {
   const path = searchParams.get('path') || '/';
 
   try {
+    // --- /scholarships and /scholarships/:slug: the Scholarship Finder. All
+    // details come from each provider's official page (scholarship-check).
+    const scholPath = path.replace(/\/+$/, '');
+    if (scholPath === '/scholarships' || /^\/scholarships\/[a-z0-9-]{3,90}$/.test(scholPath)) {
+      const LV: Record<string, string> = { bachelor: "Bachelor's", master: "Master's", phd: 'PhD', postdoc: 'Postdoctoral', short: 'Short course' };
+      const FD: Record<string, string> = { full: 'Fully funded', partial: 'Partly funded', varies: 'Funding varies' };
+      const ST: Record<string, string> = { open: 'Open now', upcoming: 'Opening soon', closed: 'Closed for this round', unverified: 'Check dates on the official page' };
+      const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      let cn: (c: string) => string = (c) => c;
+      try { const dn = new Intl.DisplayNames(['en'], { type: 'region' }); cn = (c) => dn.of(c) || c; } catch { /* plain codes */ }
+      const li = (items: string[]) => (items && items.length ? `<ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>` : '');
+      const html = (title: string, description: string, url: string, bodyHtml: string, jsonLd: Record<string, unknown>, noindex = false) => new Response(
+        baseHtml({ title, description, url, type: 'website', jsonLd, bodyHtml, ...(noindex ? { robots: 'noindex,follow' } : {}) }),
+        { headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8', ...(noindex ? { 'X-Robots-Tag': 'noindex, follow' } : {}) } },
+      );
+      if (scholPath === '/scholarships') {
+        const { data: list } = await supabase.from('scholarships')
+          .select('slug, name, provider, host_countries, levels, funding, summary, deadline, deadline_note, status')
+          .eq('is_published', true).order('deadline', { ascending: true, nullsFirst: false });
+        const rows = list || [];
+        const items = rows.map((s) => `<li><h3><a href="/scholarships/${s.slug}">${escapeHtml(s.name)}</a></h3><p>${escapeHtml(s.provider)} · Study in ${escapeHtml((s.host_countries || []).join(', '))} · ${escapeHtml((s.levels || []).map((l: string) => LV[l] || l).join(', '))}${s.funding ? ` · ${FD[s.funding]}` : ''} · ${s.deadline ? `Deadline ${day(s.deadline)}` : escapeHtml(ST[s.status] || '')}</p>${s.summary ? `<p>${escapeHtml(s.summary)}</p>` : ''}</li>`).join('');
+        const title = 'Scholarship Finder: Fully Funded Scholarships for International Students | CelebUD';
+        const description = `Find scholarships you can apply for from your country: ${rows.length} international scholarships with deadlines and requirements taken from each official website and checked every week.`;
+        const url = `${SITE_URL}/scholarships`;
+        return html(title, description, url, `<main><h1>Scholarships you can apply for</h1>
+<p>Choose your country and level. Every listing comes from the scholarship's own official website, and CelebUD re-checks each one every week, so deadlines and requirements stay current. Always confirm on the official page before you apply.</p>
+<h2>${rows.length} international scholarships</h2><ul>${items}</ul>
+<h2>Avoid scholarship scams</h2><ul><li>Real scholarships never charge an application or processing fee to an agent. Apply only through the official link.</li><li>Check the web address: government scholarships use the government's own domain.</li><li>No one can guarantee you a scholarship for money.</li></ul></main>`,
+          { '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description, url });
+      }
+      const { data: s } = await supabase.from('scholarships').select('*').eq('slug', scholPath.split('/').pop()).eq('is_published', true).maybeSingle();
+      if (!s) return new Response('Not found', { status: 404, headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8' } });
+      const url = `${SITE_URL}/scholarships/${s.slug}`;
+      const complete = !!s.summary && (s.requirements || []).length >= 3 && (s.benefits || []).length >= 2;
+      const who = s.eligibility_note ? `<h2>Who can apply</h2><p>${escapeHtml(s.eligibility_note)}</p>${s.eligibility_scope === 'list' && (s.eligible_countries || []).length && s.eligible_countries.length <= 80 ? `<p>Eligible countries: ${escapeHtml(s.eligible_countries.map(cn).sort().join(', '))}.</p>` : ''}` : '';
+      const body = `<main><article><h1>${escapeHtml(s.name)}</h1>
+<p>${escapeHtml(s.provider)} · Study in ${escapeHtml((s.host_countries || []).join(', '))} · ${escapeHtml((s.levels || []).map((l: string) => LV[l] || l).join(', '))}${s.funding ? ` · ${FD[s.funding]}` : ''}</p>
+${s.summary ? `<p>${escapeHtml(s.summary)}</p>` : ''}
+<table><tbody><tr><th>Status</th><td>${escapeHtml(ST[s.status] || '')}</td></tr><tr><th>Deadline</th><td>${s.deadline ? day(s.deadline) : 'See the official page'}${s.deadline_note ? ` (${escapeHtml(s.deadline_note)})` : ''}</td></tr>${s.opens_on ? `<tr><th>Applications open</th><td>${day(s.opens_on)}</td></tr>` : ''}</tbody></table>
+${who}
+${(s.benefits || []).length ? `<h2>What it covers</h2>${li(s.benefits)}` : ''}
+${(s.requirements || []).length ? `<h2>Requirements</h2>${li(s.requirements)}` : ''}
+${(s.documents || []).length ? `<h2>Documents you will need</h2>${li(s.documents)}` : ''}
+${s.fields ? `<h2>Subjects</h2><p>${escapeHtml(s.fields)}</p>` : ''}
+${s.how_to_apply ? `<h2>How to apply</h2><p>${escapeHtml(s.how_to_apply)}</p>` : ''}
+<p><a href="${escapeHtml(s.official_url)}" rel="noopener">Apply on the official website</a></p>
+<p>Source: the official page${s.last_checked_at ? `, checked on ${day(String(s.last_checked_at).slice(0, 10))}` : ''}. Details can change between checks; the official page is the final word. CelebUD is not connected to this scholarship and never charges fees.</p>
+<p><a href="/scholarships">More scholarships in the Scholarship Finder</a></p></article></main>`;
+      const title = `${s.name}: Eligibility, Requirements & Deadline | CelebUD`;
+      const description = String(s.summary || `${s.name} from ${s.provider}: who can apply, requirements, documents and deadline.`).slice(0, 155);
+      return html(title, description, url, body, {
+        '@context': 'https://schema.org', '@type': 'WebPage', name: s.name, description, url,
+        about: { '@type': 'Grant', name: s.name, url: s.official_url, funder: { '@type': 'Organization', name: s.provider } },
+      }, !complete);
+    }
+
     // --- /move-to-canada: the toolkit. The calculator runs in the browser;
     // crawlers get the live data it draws on (latest IRCC draws, proof of
     // funds converted at today's official rate) and the explainer text.

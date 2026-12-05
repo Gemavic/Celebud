@@ -16,6 +16,7 @@ import { WeeklyDigest } from '../components/newsroom/WeeklyDigest';
 import { LivingGuides } from '../components/newsroom/LivingGuides';
 import { TrackersAdmin } from '../components/newsroom/TrackersAdmin';
 import { PartnersAdmin } from '../components/newsroom/PartnersAdmin';
+import { ScholarshipsAdmin } from '../components/newsroom/ScholarshipsAdmin';
 
 const TABS = [
   { id: 'radar', label: 'Story Radar', el: StoryRadar },
@@ -25,6 +26,7 @@ const TABS = [
   { id: 'digest', label: 'Weekly Digest', el: WeeklyDigest },
   { id: 'guides', label: 'Living Guides', el: LivingGuides },
   { id: 'trackers', label: 'Trackers', el: TrackersAdmin },
+  { id: 'scholarships', label: 'Scholarships', el: ScholarshipsAdmin },
   { id: 'partners', label: 'Partners', el: PartnersAdmin },
 ] as const;
 

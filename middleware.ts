@@ -64,11 +64,12 @@ const KNOWN_EXACT = new Set([
   '/trackers',
   '/tributes/submit',
   '/move-to-canada',
+  '/scholarships',
 ]);
 
 // Parameterised and wildcard routes: /article/:id, /article/:id/:slug,
 // /author/:id, /watch/:id, /admin/*, /editorial/*.
-const KNOWN_PREFIXES = ['/article/', '/author/', '/watch/', '/admin/', '/editorial/', '/ask/'];
+const KNOWN_PREFIXES = ['/article/', '/author/', '/watch/', '/admin/', '/editorial/', '/ask/', '/scholarships/'];
 
 // Only these get the Prerender treatment from middleware. /article/* and
 // /watch/* are already handled by vercel.json rewrites (no file shadows
@@ -90,7 +91,11 @@ const PRERENDER_EXACT = new Set([
   '/trackers',
   '/tributes/submit',
   '/move-to-canada',
+  '/scholarships',
 ]);
+
+// One scholarship: /scholarships/<slug>, own branch in the page builder.
+const SCHOLARSHIP_PAGE = /^\/scholarships\/[a-z0-9-]{3,90}$/;
 
 // The Election 2027 hub was retired in December 2026 (replaced by the Move
 // to Canada toolkit). Its addresses answer 410 Gone so Google drops them
@@ -273,7 +278,7 @@ export default async function middleware(request: Request) {
 
     const ua = request.headers.get('user-agent') || '';
     const isBot = CRAWLER_UA.test(ua);
-    const prerenderable = REWRITTEN_FOR_BOTS.test(path) || PRERENDER_EXACT.has(path) || AUTHOR_PROFILE.test(path) || ASK_PAGE.test(path);
+    const prerenderable = REWRITTEN_FOR_BOTS.test(path) || PRERENDER_EXACT.has(path) || AUTHOR_PROFILE.test(path) || ASK_PAGE.test(path) || SCHOLARSHIP_PAGE.test(path);
     if (!prerenderable) return next();
 
     const target = new URL(PRERENDER);

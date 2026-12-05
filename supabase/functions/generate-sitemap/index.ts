@@ -223,6 +223,7 @@ Deno.serve(async (req: Request) => {
       { url: '', priority: '1.0', changefreq: 'daily' },
       { url: '/fin-advisor', priority: '0.8', changefreq: 'daily' },
       { url: '/move-to-canada', priority: '0.9', changefreq: 'daily' },
+      { url: '/scholarships', priority: '0.9', changefreq: 'daily' },
       { url: '/tributes/submit', priority: '0.4', changefreq: 'monthly' },
       ...(hasTrackerData ? [{ url: '/trackers', priority: '0.7', changefreq: 'weekly' }] : []),
       { url: '/originals', priority: '0.7', changefreq: 'weekly' },
@@ -248,6 +249,12 @@ Deno.serve(async (req: Request) => {
       sitemap += '  </url>\n';
     });
     // Election 2027 candidate profiles — one page per candidate.
+    // Scholarship pages, once the official page gave enough to fill them.
+    const { data: schol } = await supabase.from('scholarships').select('slug, last_changed_at, requirements, benefits, summary').eq('is_published', true);
+    (schol || []).filter((x: { summary: string | null; requirements: string[]; benefits: string[] }) => x.summary && (x.requirements || []).length >= 3 && (x.benefits || []).length >= 2)
+      .forEach((x: { slug: string; last_changed_at: string | null }) => {
+        sitemap += `  <url>\n    <loc>${SITE_URL}/scholarships/${x.slug}</loc>\n${x.last_changed_at ? `    <lastmod>${x.last_changed_at}</lastmod>\n` : ''}    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
+      });
     (articles || []).forEach((article: Article) => {
       sitemap += '  <url>\n';
       sitemap += `    <loc>${SITE_URL}${articlePath(article)}</loc>\n`;

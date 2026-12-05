@@ -26,6 +26,8 @@ const NewsroomPage = lazy(() => import('./pages/NewsroomPage').then(m => ({ defa
 const AskPage = lazy(() => import('./pages/AskPage').then(m => ({ default: m.AskPage })));
 const TributeSubmitPage = lazy(() => import('./pages/TributeSubmitPage').then(m => ({ default: m.TributeSubmitPage })));
 const TrackersPage = lazy(() => import('./pages/TrackersPage').then(m => ({ default: m.TrackersPage })));
+const ScholarshipsPage = lazy(() => import('./pages/ScholarshipsPage').then(m => ({ default: m.ScholarshipsPage })));
+const ScholarshipPage = lazy(() => import('./pages/ScholarshipPage').then(m => ({ default: m.ScholarshipPage })));
 const MoveToCanadaPage = lazy(() => import('./pages/MoveToCanadaPage').then(m => ({ default: m.MoveToCanadaPage })));
 const FinAdvisor = lazy(() => import('./pages/FinAdvisor').then(module => ({ default: module.FinAdvisor })));
 const WatchPage = lazy(() => import('./pages/WatchPage').then(m => ({ default: m.WatchPage })));
@@ -66,6 +68,8 @@ function App() {
             <Route path="/tributes/submit" element={<TributeSubmitPage />} />
             <Route path="/trackers" element={<TrackersPage />} />
             <Route path="/move-to-canada" element={<MoveToCanadaPage />} />
+            <Route path="/scholarships" element={<ScholarshipsPage />} />
+            <Route path="/scholarships/:slug" element={<ScholarshipPage />} />
             <Route path="/admin/recovery" element={<ArticleRecovery />} />
             <Route path="/admin/subscribers" element={<SubscribersPage />} />
             <Route path="/unsubscribe" element={<UnsubscribePage />} />

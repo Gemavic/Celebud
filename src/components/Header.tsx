@@ -14,6 +14,7 @@ import { partnerUrl, trackPartnerClick, SPONSORED_REL } from '../utils/partners'
 const NAV_LINKS: { label: string; to: string; desktop?: boolean; xlOnly?: boolean }[] = [
   { label: 'Home', to: '/', desktop: false },
   { label: 'Move to Canada', to: '/move-to-canada' },
+  { label: 'Scholarships', to: '/scholarships' },
   { label: 'News', to: '/?category=news' },
   { label: 'Politics', to: '/?category=politics' },
   { label: 'Society', to: '/?category=society', desktop: false },

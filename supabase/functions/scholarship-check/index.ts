@@ -151,7 +151,12 @@ Deno.serve(async (req) => {
   for (const s of (rows || []) as Row[]) {
     try {
       const pages = [];
-      for (const url of [s.official_url, ...(s.extra_urls || [])].slice(0, 3)) pages.push({ url, ...(await fetchPage(url)) });
+      // The official page must load; an extra page that fails is skipped.
+      pages.push({ url: s.official_url, ...(await fetchPage(s.official_url)) });
+      const extraFailed: string[] = [];
+      for (const url of (s.extra_urls || []).slice(0, 2)) {
+        try { pages.push({ url, ...(await fetchPage(url)) }); } catch (e) { extraFailed.push(`${url} (${e instanceof Error ? e.message : e})`); }
+      }
       const text = pages.map((p) => `URL: ${p.url}\nPAGE TITLE: ${p.title}\n${p.text}`).join('\n\n=====\n\n');
       if (pages[0].text.length < 300) throw new Error('page has almost no readable text');
       const hash = await sha(pages.map((p) => p.text).join('|'));
@@ -190,9 +195,14 @@ Deno.serve(async (req) => {
       }
       // Editor-listed scholarships go live once the official page has given
       // enough to be useful; suggested ones wait for an editor.
-      const complete = !!update.summary && (update.requirements as string[]).length >= 2;
+      const complete = !!update.summary && (update.requirements as string[]).length >= 3 && (update.benefits as string[]).length >= 2;
       if (s.source === 'editor' && complete && !s.is_published && !s.needs_review) update.is_published = true;
-      if (!complete) update.review_note = 'The official page gave too little detail: add an extra page (eligibility or how to apply) in extra_urls.';
+      if (!complete) {
+        update.review_note = 'The official page gave too little detail: add an extra official page (eligibility, benefits or how to apply).';
+        // Too thin to help anyone: keep it off the site until it is fuller.
+        if (s.is_published && s.source === 'editor') update.is_published = false;
+      }
+      if (extraFailed.length) update.review_note = `${update.review_note ? `${update.review_note} ` : ''}Extra page failed: ${extraFailed.join('; ')}`.slice(0, 500);
       await sb.from('scholarships').update(update).eq('id', s.id);
       report[s.slug] = `updated (${status}${deadline ? `, deadline ${deadline}` : ''}${complete ? '' : ', incomplete'})`;
     } catch (e) {
