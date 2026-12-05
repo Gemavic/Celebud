@@ -207,6 +207,33 @@ Deno.serve(async (req: Request) => {
     }
     await save('fx', rows);
   });
+  // Every currency against the Canadian dollar, for the Move to Canada
+  // toolkit's proof of funds. Official rates win over the reference rate.
+  await run('fx-all', async () => {
+    const asOf = isoDay(new Date());
+    const rows = new Map<string, { code: string; per_cad: number; source: string; source_url: string; as_of: string; updated_at: string }>();
+    const now = new Date().toISOString();
+    const er = await getJson('https://open.er-api.com/v6/latest/CAD');
+    const erDay = er.time_last_update_unix ? isoDay(new Date(er.time_last_update_unix * 1000)) : asOf;
+    for (const [code, v] of Object.entries(er.rates || {})) {
+      if (/^[A-Z]{3}$/.test(code) && Number(v) > 0) rows.set(code, { code, per_cad: Number(v), source: 'ExchangeRate-API daily reference rate', source_url: 'https://www.exchangerate-api.com', as_of: erDay, updated_at: now });
+    }
+    const boc = await getJson(`https://www.bankofcanada.ca/valet/observations/group/FX_RATES_DAILY/json?start_date=${isoDay(new Date(Date.now() - 10 * 86400000))}`);
+    for (const o of boc.observations || []) {
+      for (const [k, val] of Object.entries(o)) {
+        const m = k.match(/^FX([A-Z]{3})CAD$/);
+        const cadPer = num((val as { v?: string })?.v);
+        if (m && cadPer > 0) rows.set(m[1], { code: m[1], per_cad: 1 / cadPer, source: 'Bank of Canada', source_url: BOC_FX_PAGE, as_of: o.d, updated_at: now });
+      }
+    }
+    const { data: ngn } = await supabase.from('tracker_entries').select('value, observed_on').eq('tracker', 'ngn-cad').order('observed_on', { ascending: false }).limit(1).maybeSingle();
+    if (ngn) rows.set('NGN', { code: 'NGN', per_cad: Number(ngn.value), source: 'Central Bank of Nigeria ÷ Bank of Canada (official)', source_url: CBN_PAGE, as_of: ngn.observed_on, updated_at: now });
+    rows.set('CAD', { code: 'CAD', per_cad: 1, source: 'Canadian dollar', source_url: BOC_FX_PAGE, as_of: asOf, updated_at: now });
+    const list = [...rows.values()];
+    const { error } = await supabase.from('fx_rates').upsert(list, { onConflict: 'code' });
+    if (error) throw new Error(error.message);
+    report['fx-all'] = `${list.length} currencies`;
+  });
   await run('boc-rate', async () => save('boc-rate', await bocPolicy()));
   await run('express-entry', async () => save('express-entry', await expressEntry()));
   await run('proof-of-funds', async () => { const rows = await proofOfFunds(supabase); if (rows.length) await save('proof-of-funds', rows); else report['proof-of-funds'] = 'unchanged'; });
