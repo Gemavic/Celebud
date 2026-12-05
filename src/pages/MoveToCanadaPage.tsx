@@ -1,7 +1,7 @@
 // /move-to-canada — a working toolkit for readers planning Express Entry:
 // a CRS score estimate, how that score compares with the latest real draws
 // (IRCC data, updated daily), and the proof-of-funds amounts converted into
-// naira at today's official rate. Everything is calculated in the browser;
+// the reader's own currency, both ways. Everything is calculated in the browser;
 // nothing the reader types is saved.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,14 +10,16 @@ import { Header } from '../components/Header';
 import { supabase } from '../lib/supabase';
 import { updateMetaTags } from '../utils/seo';
 import { calculateCrs, celpipToClb, ieltsToClb, EDU_LABELS, type Abilities, type Edu } from '../utils/crs';
+import { COUNTRY_CURRENCY, currencyName, money } from '../utils/currencies';
+import { COUNTRIES, loadCountry, storeCountry } from '../utils/scholarships';
 
 type Test = 'ielts' | 'celpip' | 'clb';
 interface Draw { observed_on: string; value: number; label: string; extra: number | null; note: string | null }
 interface Fund { label: string; value: number; observed_on: string }
+interface Fx { code: string; per_cad: number; source: string; source_url: string | null; as_of: string }
 
 const ABILITIES = ['Speaking', 'Listening', 'Reading', 'Writing'] as const;
 const field = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-red-500 focus:border-transparent';
-const naira = (v: number) => `₦${Math.round(v).toLocaleString('en-NG')}`;
 const cad = (v: number) => `C$${v.toLocaleString('en-CA')}`;
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -75,26 +77,30 @@ export function MoveToCanadaPage() {
   // Live data
   const [draws, setDraws] = useState<Draw[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
-  const [rate, setRate] = useState<{ value: number; observed_on: string } | null>(null);
+  const [rates, setRates] = useState<Record<string, Fx>>({});
+  // The reader's country (shared with the Scholarship Finder); naira first.
+  const [country, setCountry] = useState(loadCountry() || 'NG');
+  const [family, setFamily] = useState(1);
+  const [savings, setSavings] = useState('');
 
   useEffect(() => {
     updateMetaTags({
-      title: 'Move to Canada Toolkit: CRS Calculator, Latest Express Entry Draws & Proof of Funds in Naira | CelebUD',
-      description: 'Estimate your Express Entry CRS score, compare it with the latest real draws from IRCC, and see the proof of funds you need in naira at today\'s official rate.',
+      title: 'Move to Canada Toolkit: CRS Calculator, Latest Express Entry Draws & Proof of Funds in Your Currency | CelebUD',
+      description: 'Estimate your Express Entry CRS score, compare it with the latest real draws from IRCC, and see the proof of funds you need in your own currency at today\'s rate.',
       type: 'website',
     });
     (async () => {
       const [d, f, r] = await Promise.all([
         supabase.from('tracker_entries').select('observed_on, value, label, extra, note').eq('tracker', 'express-entry').order('observed_on', { ascending: false }).limit(12),
         supabase.from('tracker_entries').select('label, value, observed_on').eq('tracker', 'proof-of-funds').order('observed_on', { ascending: false }).limit(20),
-        supabase.from('tracker_entries').select('value, observed_on').eq('tracker', 'ngn-cad').order('observed_on', { ascending: false }).limit(1).maybeSingle(),
+        supabase.from('fx_rates').select('code, per_cad, source, source_url, as_of'),
       ]);
       setDraws((d.data as Draw[]) || []);
       const all = (f.data as Fund[]) || [];
       const latestDay = all[0]?.observed_on;
       const sorted = all.filter((x) => x.observed_on === latestDay).sort((a, b) => (/additional/i.test(a.label) ? 1 : 0) - (/additional/i.test(b.label) ? 1 : 0) || Number(a.value) - Number(b.value));
       setFunds(sorted);
-      if (r.data) setRate({ value: Number(r.data.value), observed_on: r.data.observed_on });
+      setRates(Object.fromEntries(((r.data as Fx[]) || []).map((x) => [x.code, { ...x, per_cad: Number(x.per_cad) }])));
     })();
   }, []);
 
@@ -110,6 +116,16 @@ export function MoveToCanadaPage() {
     pnp, sibling, canadianEducation: cdnEdu, french: frenchClb, english: englishClb,
   }), [age, hasSpouse, education, englishClb, frenchClb, cdnWork, foreignWork, cert, spEdu, spouseClb, spWork, pnp, sibling, cdnEdu]);
 
+  const cur = COUNTRY_CURRENCY[country] || 'USD';
+  const fx = rates[cur] || null;
+  const pickCountry = (c: string) => { setCountry(c); storeCountry(c); };
+  const perPerson = funds.filter((f) => !/additional/i.test(f.label));
+  const extraPerson = funds.find((f) => /additional/i.test(f.label));
+  const required = family <= perPerson.length ? Number(perPerson[family - 1]?.value || 0)
+    : Number(perPerson[perPerson.length - 1]?.value || 0) + (family - perPerson.length) * Number(extraPerson?.value || 0);
+  const savingsNum = Number(String(savings).replace(/[^0-9.]/g, '')) || 0;
+  const savingsCad = fx ? savingsNum / fx.per_cad : 0;
+
   const num = (set: (n: number) => void) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => set(Number(e.target.value) || 0);
 
   return (
@@ -120,7 +136,7 @@ export function MoveToCanadaPage() {
         <div>
           <p className="text-sm font-bold uppercase tracking-wide text-red-600 flex items-center gap-2"><Plane className="w-4 h-4" /> Move to Canada toolkit</p>
           <h1 className="text-3xl font-bold text-gray-900 mt-1">Where do you stand for Express Entry?</h1>
-          <p className="text-gray-600 mt-2 max-w-3xl">Estimate your CRS score, see how it compares with the draws IRCC has actually held, and work out the settlement funds you need in naira. Draws, rates and fund amounts update daily from IRCC, the Central Bank of Nigeria and the Bank of Canada. Nothing you type here is saved.</p>
+          <p className="text-gray-600 mt-2 max-w-3xl">For applicants from every country. Estimate your CRS score, see how it compares with the draws IRCC has actually held, and work out the settlement funds you need in your own currency. Draws, rates and fund amounts update daily from IRCC, the Bank of Canada and central banks. Nothing you type here is saved.</p>
         </div>
 
         <div className="grid lg:grid-cols-5 gap-6 items-start">
@@ -224,25 +240,50 @@ export function MoveToCanadaPage() {
 
         {funds.length > 0 && (
           <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6" aria-labelledby="pof-h">
-            <h2 id="pof-h" className="text-xl font-bold text-gray-900 flex items-center gap-2"><Wallet className="w-5 h-5 text-emerald-600" /> Proof of funds, in naira</h2>
+            <h2 id="pof-h" className="text-xl font-bold text-gray-900 flex items-center gap-2"><Wallet className="w-5 h-5 text-emerald-600" /> Proof of funds, in your currency</h2>
             <p className="text-sm text-gray-600 mt-1">
-              The settlement funds IRCC asks Federal Skilled Worker and Federal Skilled Trades applicants to show{rate ? `, converted at today's official rate of ₦${rate.value.toLocaleString('en-NG')} per C$1 (${day(rate.observed_on)})` : ''}. You don't need them if you're applying under the Canadian Experience Class, or if you're authorised to work in Canada and have a valid job offer.
+              The settlement funds IRCC asks Federal Skilled Worker and Federal Skilled Trades applicants to show. You don't need them if you're applying under the Canadian Experience Class, or if you're authorised to work in Canada and have a valid job offer.
             </p>
+            <div className="grid sm:grid-cols-3 gap-3 mt-4">
+              <label className="text-sm font-semibold text-gray-800">I'm moving from
+                <select className={field} value={country} onChange={(e) => pickCountry(e.target.value)}>
+                  {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-gray-800">Family members moving (including you)
+                <select className={field} value={family} onChange={(e) => setFamily(Number(e.target.value))}>{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}</select>
+              </label>
+              <label className="text-sm font-semibold text-gray-800">My savings, in {cur}
+                <input inputMode="decimal" className={field} placeholder={fx ? `e.g. ${Math.round(required * fx.per_cad).toLocaleString('en')}` : ''} value={savings} onChange={(e) => setSavings(e.target.value)} />
+              </label>
+            </div>
+            {fx ? (
+              <div className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-800">
+                <p>You need <strong>{cad(required)}</strong>, about <strong>{money(required * fx.per_cad, cur)}</strong> ({currencyName(cur)}) for {family} {family === 1 ? 'person' : 'people'}.</p>
+                {savingsNum > 0 && (
+                  <p className="mt-1">Your savings are worth about <strong>{cad(Math.round(savingsCad))}</strong>.{' '}
+                    {savingsCad >= required ? <span className="text-emerald-700 font-semibold">That meets the requirement.</span>
+                      : <span className="text-red-700 font-semibold">You are short by about {cad(Math.round(required - savingsCad))} ({money((required - savingsCad) * fx.per_cad, cur)}).</span>}
+                  </p>
+                )}
+                <p className="text-xs text-gray-500 mt-2">Rate: 1 C$ = {fx.per_cad.toLocaleString('en', { maximumFractionDigits: fx.per_cad < 10 ? 4 : 2 })} {cur}, {fx.source}, {day(fx.as_of)}. IRCC judges the funds in Canadian dollars, so keep a margin in case your currency moves.</p>
+              </div>
+            ) : <p className="text-sm text-gray-500 mt-4">No exchange rate for {cur} today. The amounts in Canadian dollars are below.</p>}
             <div className="overflow-x-auto mt-4">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-gray-500 border-b"><th className="py-2 pr-4">Family size</th><th className="py-2 pr-4">Funds required (C$)</th>{rate && <th className="py-2">In naira today</th>}</tr></thead>
+                <thead><tr className="text-left text-xs text-gray-500 border-b"><th className="py-2 pr-4">Family size</th><th className="py-2 pr-4">Funds required (C$)</th>{fx && cur !== 'CAD' && <th className="py-2">In {cur} today</th>}</tr></thead>
                 <tbody>
                   {funds.map((f) => (
                     <tr key={f.label} className="border-b last:border-0">
                       <td className="py-2 pr-4">{f.label}</td>
                       <td className="py-2 pr-4 font-semibold">{cad(Number(f.value))}</td>
-                      {rate && <td className="py-2 font-semibold">{naira(Number(f.value) * rate.value)}</td>}
+                      {fx && cur !== 'CAD' && <td className="py-2 font-semibold">{money(Number(f.value) * fx.per_cad, cur)}</td>}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-gray-500 mt-3">IRCC updates these amounts each year. Source: <a className="underline" href="https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/proof-funds.html" target="_blank" rel="noopener noreferrer">IRCC proof of funds</a>. Banks and transfer services convert at their own rates, usually worse than the official one.</p>
+            <p className="text-xs text-gray-500 mt-3">IRCC updates these amounts each year. Source: <a className="underline" href="https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/proof-funds.html" target="_blank" rel="noopener noreferrer">IRCC proof of funds</a>. Banks and transfer services convert at their own rates, usually worse than these.</p>
           </section>
         )}
 

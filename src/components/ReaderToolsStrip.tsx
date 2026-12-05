@@ -40,7 +40,7 @@ export function ReaderToolsStrip() {
           <span className="w-11 h-11 rounded-xl bg-red-600 flex items-center justify-center flex-shrink-0"><Plane className="w-5 h-5" /></span>
           <span>
             <span className="block text-xs font-bold uppercase tracking-widest text-red-400">Move to Canada toolkit · updated daily from IRCC</span>
-            <span className="block font-bold text-lg">Work out your CRS score, compare it with the latest Express Entry draws, and see proof of funds in naira</span>
+            <span className="block font-bold text-lg">Work out your CRS score, compare it with the latest Express Entry draws, and see proof of funds in your own currency</span>
           </span>
         </span>
         <span className="font-semibold text-red-300 group-hover:underline whitespace-nowrap">Check your score →</span>
