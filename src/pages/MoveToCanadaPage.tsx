@@ -92,7 +92,7 @@ export function MoveToCanadaPage() {
       setDraws((d.data as Draw[]) || []);
       const all = (f.data as Fund[]) || [];
       const latestDay = all[0]?.observed_on;
-      const sorted = all.filter((x) => x.observed_on === latestDay).sort((a, b) => Number(a.value) - Number(b.value));
+      const sorted = all.filter((x) => x.observed_on === latestDay).sort((a, b) => (/additional/i.test(a.label) ? 1 : 0) - (/additional/i.test(b.label) ? 1 : 0) || Number(a.value) - Number(b.value));
       setFunds(sorted);
       if (r.data) setRate({ value: Number(r.data.value), observed_on: r.data.observed_on });
     })();
