@@ -93,6 +93,21 @@ async function bocPolicy(): Promise<Row[]> {
   return rows;
 }
 
+// IRCC spells the same draw type differently from round to round
+// ("French language proficiency" / "French-Language proficiency",
+// "Trade" / "Trades occupations"), which would split one type into several
+// lines on the chart.
+const DRAW_NAMES: Record<string, string> = {
+  'french language proficiency': 'French-language proficiency',
+  'healthcare and social services occupations': 'Healthcare and social services occupations',
+  'trade occupations': 'Trade occupations',
+  'trades occupations': 'Trade occupations',
+  'transport occupations': 'Transport occupations',
+  'education occupations': 'Education occupations',
+  'stem occupations': 'STEM occupations',
+};
+const canonicalDraw = (n: string) => DRAW_NAMES[n.toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim()] || n;
+
 // --- IRCC Express Entry rounds --------------------------------------------
 async function expressEntry(): Promise<Row[]> {
   const j = await getJson(EE_JSON);
@@ -108,8 +123,9 @@ async function expressEntry(): Promise<Row[]> {
     // draws of one type chart as one line; IRCC's yearly "2026-Version 3"
     // suffix and the round number go in the note.
     const raw = String(r.drawName ?? 'Draw').replace(/\s+/g, ' ').trim();
-    const name = raw.replace(/,?\s*\(?\d{4}\s*-\s*Version\s*\d+\)?/i, '').replace(/\s*\(Version\s*\d+\)/i, '')
-      .replace(/^French-Language/i, 'French-language').trim().slice(0, 120) || 'Draw';
+    const stripped = raw.replace(/,?\s*\(?\d{4}\s*-\s*Version\s*\d+\)?/i, '').replace(/\s*\(Version\s*\d+\)/i, '')
+      .trim().slice(0, 120) || 'Draw';
+    const name = canonicalDraw(stripped);
     const no = r.drawNumber ? `Round #${String(r.drawNumber).trim()}` : '';
     rows.push({
       tracker: 'express-entry', observed_on: d, value: crs, label: name,
@@ -133,10 +149,13 @@ async function proofOfFunds(supabase: ReturnType<typeof createClient>): Promise<
   for (const tr of table.match(/<tr[\s\S]*?<\/tr>/gi) || []) {
     const cells = (tr.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map((c) => c.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim());
     if (cells.length < 2) continue;
+    const who = cells[0];
+    // Only family-size rows ("1".."7") and the per-extra-person row; the
+    // header row's "effective July 7, 2025" would otherwise read as a number.
+    if (!/^\d+$/.test(who) && !/additional/i.test(who)) continue;
     const amount = num(cells[1]);
     if (!(amount > 1000)) continue;
-    const who = cells[0];
-    const label = /^\d+$/.test(who) ? `${who} ${who === '1' ? 'person' : 'people'}` : who.replace(/^For each/i, 'Each').slice(0, 120);
+    const label = /^\d+$/.test(who) ? `${who} ${who === '1' ? 'person' : 'people'}` : 'Each additional person';
     parsed.push({ label, value: amount });
   }
   if (parsed.length < 5) {
