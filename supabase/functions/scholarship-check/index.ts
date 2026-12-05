@@ -195,7 +195,8 @@ Deno.serve(async (req) => {
       }
       // Editor-listed scholarships go live once the official page has given
       // enough to be useful; suggested ones wait for an editor.
-      const complete = !!update.summary && (update.requirements as string[]).length >= 3 && (update.benefits as string[]).length >= 2;
+      const nr = (update.requirements as string[]).length, nb = (update.benefits as string[]).length;
+      const complete = !!update.summary && nr >= 2 && nb >= 2 && nr + nb >= 6;
       if (s.source === 'editor' && complete && !s.is_published && !s.needs_review) update.is_published = true;
       if (!complete) {
         update.review_note = 'The official page gave too little detail: add an extra official page (eligibility, benefits or how to apply).';

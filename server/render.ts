@@ -382,7 +382,8 @@ export async function renderRequest(req: Request): Promise<Response> {
       const { data: s } = await supabase.from('scholarships').select('*').eq('slug', scholPath.split('/').pop()).eq('is_published', true).maybeSingle();
       if (!s) return new Response('Not found', { status: 404, headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8' } });
       const url = `${SITE_URL}/scholarships/${s.slug}`;
-      const complete = !!s.summary && (s.requirements || []).length >= 3 && (s.benefits || []).length >= 2;
+      const nr = (s.requirements || []).length, nb = (s.benefits || []).length;
+      const complete = !!s.summary && nr >= 2 && nb >= 2 && nr + nb >= 6;
       const who = s.eligibility_note ? `<h2>Who can apply</h2><p>${escapeHtml(s.eligibility_note)}</p>${s.eligibility_scope === 'list' && (s.eligible_countries || []).length && s.eligible_countries.length <= 80 ? `<p>Eligible countries: ${escapeHtml(s.eligible_countries.map(cn).sort().join(', '))}.</p>` : ''}` : '';
       const body = `<main><article><h1>${escapeHtml(s.name)}</h1>
 <p>${escapeHtml(s.provider)} · Study in ${escapeHtml((s.host_countries || []).join(', '))} · ${escapeHtml((s.levels || []).map((l: string) => LV[l] || l).join(', '))}${s.funding ? ` · ${FD[s.funding]}` : ''}</p>

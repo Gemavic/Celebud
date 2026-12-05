@@ -251,7 +251,7 @@ Deno.serve(async (req: Request) => {
     // Election 2027 candidate profiles — one page per candidate.
     // Scholarship pages, once the official page gave enough to fill them.
     const { data: schol } = await supabase.from('scholarships').select('slug, last_changed_at, requirements, benefits, summary').eq('is_published', true);
-    (schol || []).filter((x: { summary: string | null; requirements: string[]; benefits: string[] }) => x.summary && (x.requirements || []).length >= 3 && (x.benefits || []).length >= 2)
+    (schol || []).filter((x: { summary: string | null; requirements: string[]; benefits: string[] }) => x.summary && (x.requirements || []).length >= 2 && (x.benefits || []).length >= 2 && (x.requirements || []).length + (x.benefits || []).length >= 6)
       .forEach((x: { slug: string; last_changed_at: string | null }) => {
         sitemap += `  <url>\n    <loc>${SITE_URL}/scholarships/${x.slug}</loc>\n${x.last_changed_at ? `    <lastmod>${x.last_changed_at}</lastmod>\n` : ''}    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
       });
