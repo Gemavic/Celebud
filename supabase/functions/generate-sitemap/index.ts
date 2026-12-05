@@ -215,6 +215,10 @@ Deno.serve(async (req: Request) => {
     // article's date; fixed pages carry no lastmod at all.
     const newestArticle = articles.length ? articles[0].updated_at : null;
     const LISTS_ARTICLES = new Set(['', '/fin-advisor', '/originals']);
+    // /trackers is listed only once an editor has recorded figures; empty,
+    // it is a page of headings and is noindex.
+    const { count: trackerCount } = await supabase.from('tracker_entries').select('*', { count: 'exact', head: true });
+    const hasTrackerData = (trackerCount || 0) > 0;
     const staticPages = [
       { url: '', priority: '1.0', changefreq: 'daily' },
       { url: '/fin-advisor', priority: '0.8', changefreq: 'daily' },
@@ -223,8 +227,8 @@ Deno.serve(async (req: Request) => {
       { url: '/election-2027/governor/lagos', priority: '0.8', changefreq: 'daily' },
       { url: '/election-2027/governor/ogun', priority: '0.8', changefreq: 'daily' },
       { url: '/election-2027/governor/oyo', priority: '0.8', changefreq: 'daily' },
-      { url: '/trackers', priority: '0.7', changefreq: 'weekly' },
       { url: '/tributes/submit', priority: '0.4', changefreq: 'monthly' },
+      ...(hasTrackerData ? [{ url: '/trackers', priority: '0.7', changefreq: 'weekly' }] : []),
       { url: '/originals', priority: '0.7', changefreq: 'weekly' },
       { url: '/about', priority: '0.5', changefreq: 'monthly' },
       { url: '/contact', priority: '0.5', changefreq: 'monthly' },
@@ -248,7 +252,7 @@ Deno.serve(async (req: Request) => {
       sitemap += '  </url>\n';
     });
     // Election 2027 candidate profiles — one page per candidate.
-    const { data: cands } = await supabase.from('election_candidates').select('slug, updated_at').eq('is_active', true);
+    const { data: cands } = await supabase.from('election_candidates').select('slug, updated_at').eq('is_active', true).not('bio', 'is', null);
     (cands || []).forEach((c: { slug: string; updated_at: string }) => {
       sitemap += `  <url>\n    <loc>${SITE_URL}/election-2027/${c.slug}</loc>\n    <lastmod>${c.updated_at}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
     });

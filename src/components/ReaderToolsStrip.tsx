@@ -1,7 +1,7 @@
 // Homepage entry points for the reader-facing tools, so they are found from
 // the top of the site rather than only from footer links.
 import { Link } from 'react-router-dom';
-import { Heart, LineChart, Send, Vote } from 'lucide-react';
+import { Heart, Send, Vote } from 'lucide-react';
 import { daysUntil, PRESIDENTIAL_DAY } from '../utils/election';
 import { PartnerCard } from './PartnerCard';
 
@@ -13,14 +13,6 @@ const ITEMS = [
     text: 'Send us their story and photos — we write the tribute.',
     cta: 'Send a tribute',
     tone: 'text-red-600 bg-red-50',
-  },
-  {
-    to: '/trackers',
-    icon: LineChart,
-    title: 'Naira & Express Entry trackers',
-    text: 'Exchange rates, every Express Entry draw and petrol prices, with sources.',
-    cta: 'See the numbers',
-    tone: 'text-blue-600 bg-blue-50',
   },
   {
     to: '/trackers#send-money',
@@ -46,7 +38,7 @@ export function ReaderToolsStrip() {
         </span>
         <span className="font-semibold text-red-300 group-hover:underline whitespace-nowrap">Open the election hub →</span>
       </Link>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {ITEMS.map(({ to, icon: Icon, title, text, cta, tone }) => (
           <Link key={to} to={to}
             className="group flex items-start gap-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md hover:border-gray-200 transition">

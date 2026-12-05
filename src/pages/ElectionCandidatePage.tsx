@@ -66,9 +66,10 @@ export function ElectionCandidatePage() {
               <div className="bg-gray-50 rounded-xl p-4"><dt className="text-gray-500">Election day</dt><dd className="font-semibold text-gray-900">{isPres ? 'Saturday, 16 January 2027' : 'Saturday, 6 February 2027'}</dd></div>
             </dl>
 
-            <h2 className="text-lg font-bold text-gray-900 mt-8">Background</h2>
-            {c.bio ? <p className="text-gray-700 mt-2 leading-relaxed whitespace-pre-line">{c.bio}</p>
-              : <p className="text-gray-500 mt-2">Our editors are preparing this profile, to the same standard for every candidate.</p>}
+            {c.bio && (<>
+              <h2 className="text-lg font-bold text-gray-900 mt-8">Background</h2>
+              <p className="text-gray-700 mt-2 leading-relaxed whitespace-pre-line">{c.bio}</p>
+            </>)}
 
             {c.past_offices && (<>
               <h2 className="text-lg font-bold text-gray-900 mt-6">Offices held</h2>

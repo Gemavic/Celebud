@@ -117,7 +117,10 @@ export function TrackersPage() {
           <h1 className="text-3xl font-bold text-gray-900 mt-1">The numbers that shape life between Nigeria and Canada</h1>
           <p className="text-gray-600 mt-2">Recorded by our editors over time, every figure with its source.</p>
         </div>
-        {TRACKERS.map((t) => <TrackerCard key={t.id} def={t} entries={entries.filter((e) => e.tracker === t.id)} />)}
+        {/* Only trackers with recorded figures are shown: an empty "we're starting
+            this record" card reads as an unfinished page to readers and to ad reviewers. */}
+        {TRACKERS.filter((t) => entries.some((e) => e.tracker === t.id))
+          .map((t) => <TrackerCard key={t.id} def={t} entries={entries.filter((e) => e.tracker === t.id)} />)}
         <RemittanceCalculator />
       </div>
     </div>

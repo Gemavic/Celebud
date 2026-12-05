@@ -366,8 +366,8 @@ export async function renderRequest(req: Request): Promise<Response> {
         const body = rows.length
           ? `<table><thead><tr><th>Date</th><th></th><th>${unit}</th></tr></thead><tbody>${rows.map((e) =>
               `<tr><td>${escapeHtml(e.observed_on)}</td><td>${escapeHtml(e.label || '')}</td><td>${Number(e.value).toLocaleString('en')}${e.extra != null ? ` (${Number(e.extra).toLocaleString('en')} invited)` : ''}</td></tr>`).join('')}</tbody></table>`
-          : '<p>Our editors are starting this record.</p>';
-        return `<h2>${name}</h2>${body}`;
+          : '';
+        return body ? `<h2>${name}</h2>${body}` : '';
       }).join('');
       const title = `Naira rates, Express Entry draws & petrol prices — CelebUD Trackers`;
       const description = 'Naira to Canadian and US dollar, every Express Entry draw, and petrol pump prices, recorded over time with sources by CelebUD editors.';
@@ -377,6 +377,7 @@ export async function renderRequest(req: Request): Promise<Response> {
           title, description, url, type: 'website',
           jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url },
           bodyHtml: `<main><h1>The numbers that shape life between Nigeria and Canada</h1><p>Recorded by our editors over time, every figure with its source.</p>${sections}</main>`,
+          ...((entries || []).length ? {} : { robots: 'noindex,follow' }),
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8' } },
       );
@@ -414,9 +415,12 @@ export async function renderRequest(req: Request): Promise<Response> {
         .eq('is_active', true).order('ballot_order');
       const cands = (allCands || []).filter((c) => c.race === 'president-2027');
       const list = cands || [];
-      const html200 = (title: string, description: string, url: string, bodyHtml: string, jsonType = 'WebPage') => new Response(
-        baseHtml({ title, description, url, type: 'website', jsonLd: { '@context': 'https://schema.org', '@type': jsonType, name: title, description, url }, bodyHtml }),
-        { headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8' } },
+      // noindex is for pages with nothing of their own yet (a candidate with
+      // no written profile): they stay reachable for readers but stay out of
+      // Google until an editor adds a bio, so they don't count as thin pages.
+      const html200 = (title: string, description: string, url: string, bodyHtml: string, jsonType = 'WebPage', noindex = false) => new Response(
+        baseHtml({ title, description, url, type: 'website', jsonLd: { '@context': 'https://schema.org', '@type': jsonType, name: title, description, url }, bodyHtml, ...(noindex ? { robots: 'noindex,follow' } : {}) }),
+        { headers: { ...corsHeaders, 'Content-Type': 'text/html; charset=utf-8', ...(noindex ? { 'X-Robots-Tag': 'noindex, follow' } : {}) } },
       );
       const candList = `<ol>${list.map((c) => `<li><a href="/election-2027/${c.slug}">${escapeHtml(c.name)}</a> — ${escapeHtml(c.party_name || c.party_abbr)} (${escapeHtml(c.party_abbr)})${c.running_mate ? `; running mate ${escapeHtml(c.running_mate)}` : ''}</li>`).join('')}</ol>`;
 
@@ -456,14 +460,14 @@ export async function renderRequest(req: Request): Promise<Response> {
       const role = gov ? `2027 ${st} governorship candidate` : '2027 presidential candidate';
       const body = `<main><article><h1>${escapeHtml(c.name)}: ${role}</h1>
 <p>${escapeHtml(c.party_name || c.party_abbr)} (${escapeHtml(c.party_abbr)}) · ${gov ? 'INEC list' : 'ballot'} number ${c.ballot_order}${c.running_mate ? ` · ${gov ? 'deputy' : 'running mate'} ${escapeHtml(c.running_mate)}` : ''} · election day ${gov ? '6 February 2027' : '16 January 2027'}</p>
-<h2>Background</h2><p>${c.bio ? escapeHtml(c.bio) : 'Profile being prepared by CelebUD editors.'}</p>
+${c.bio ? `<h2>Background</h2><p>${escapeHtml(c.bio)}</p>` : ''}
 ${c.past_offices ? `<h2>Offices held</h2><ul>${c.past_offices.split(';').map((o: string) => o.trim()).filter(Boolean).map((o: string) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>` : ''}
 ${promises.length ? `<h2>Campaign promises</h2><ul>${promises.map((p) => `<li>${escapeHtml(p.text || '')}${p.source_url ? ` (<a href="${escapeHtml(p.source_url)}" rel="nofollow noopener">source</a>)` : ''}</li>`).join('')}</ul>` : ''}
 ${sources.length ? `<h2>Sources</h2><ul>${sources.map((s) => `<li><a href="${escapeHtml(s.url || '')}" rel="nofollow noopener">${escapeHtml(s.title || 'Source')}</a></li>`).join('')}</ul>` : ''}
 <p><a href="${gov ? `/election-2027/governor/${gs}` : '/election-2027'}">All ${gov ? `${st} governorship` : 'presidential'} candidates</a> · <a href="${gov ? `/election-2027/governor/${gs}/poll` : '/election-2027/poll'}">Reader poll</a>. CelebUD does not endorse any candidate.</p></article></main>`;
       return html200(gov ? `${c.name} (${c.party_abbr}) — ${st} Governorship Candidate 2027 | CelebUD` : `${c.name} (${c.party_abbr}) — 2027 Presidential Candidate Profile | CelebUD`,
         `${c.name} is the ${c.party_name || c.party_abbr} candidate for ${gov ? `${st} State governor in 2027` : "Nigeria's 2027 presidential election"}${c.running_mate ? `, with ${c.running_mate} as ${gov ? 'deputy' : 'running mate'}` : ''}. Background, offices held, promises and sources.`,
-        `${SITE_URL}/election-2027/${c.slug}`, body, 'ProfilePage');
+        `${SITE_URL}/election-2027/${c.slug}`, body, 'ProfilePage', !(c.bio && String(c.bio).trim().length > 40));
     }
 
     // --- /ask/:slug: a reader callout. Real page, but a one-line form is
