@@ -55,27 +55,39 @@ export function AboutPage() {
       title="About CelebUD"
       subtitle="Who we are and what we stand for"
       seoTitle="About CelebUD — Who We Are | CelebUD"
-      seoDescription="CelebUD is a digital magazine covering celebrity news, entertainment, politics, society, lifestyle, business and financial education, operated by Gemavic Media in Ontario, Canada."
+      seoDescription="CelebUD is a digital magazine for readers in Nigeria, Canada, the UK and the diaspora: news, entertainment, money and immigration, plus free tools. Operated by Gemavic Media in Ontario, Canada."
     >
       <p>
-        <strong>CelebUD</strong> is a digital magazine covering celebrity news, entertainment,
-        politics, society, lifestyle, business, and financial education for readers in Africa,
-        North America, and beyond. We publish around the clock — combining original reporting
-        from our editorial team with curated coverage of the stories shaping our readers' world.
+        <strong>CelebUD</strong> is a digital magazine for readers in Nigeria, Canada, the UK and
+        the wider African diaspora. We cover news and politics, entertainment, society, money and
+        immigration, and we build free tools for the decisions our readers face: moving abroad,
+        funding their studies and managing their money across two countries.
       </p>
       <p>
-        CelebUD is operated by <strong>Gemavic Media</strong>, based in Ontario, Canada, with a
-        reporting network across Nigeria and the diaspora. Our newsroom is led by our
-        Editor-in-Chief and staffed by named, accountable reporters — every article on CelebUD
-        carries a byline you can click to see who wrote or curated it.
+        CelebUD is operated by <strong>Gemavic Media</strong>, based in Ontario, Canada. Every
+        article is written by a named member of our team, and every byline links to that writer's
+        profile and their other work.
       </p>
-      <h2 className="text-xl font-bold text-gray-900 pt-2">What we cover</h2>
+      <h2 className="text-xl font-bold text-gray-900 pt-2">What we publish</h2>
       <ul className="list-disc pl-5 space-y-1">
-        <li><strong>News &amp; Politics</strong> — Nigeria, Canada, and world affairs</li>
-        <li><strong>Entertainment &amp; Society</strong> — celebrity culture, film, music, and events</li>
-        <li><strong>Fin-Advisor</strong> — our dedicated financial &amp; insurance education hub with free planning calculators</li>
-        <li><strong>Lifestyle &amp; Videos</strong> — original creator content from our Content Studio</li>
+        <li><strong>News &amp; Politics</strong>: Nigeria, Canada and world affairs, explained for readers who live between them</li>
+        <li><strong>Entertainment &amp; Society</strong>: music, film, celebrity culture and the communities behind them</li>
+        <li><strong>Fin-Advisor</strong>: personal finance, insurance and tax guides, with free planning calculators</li>
+        <li><strong>Originals</strong>: features, tributes, interviews and analysis written first-hand by our newsroom</li>
       </ul>
+      <h2 className="text-xl font-bold text-gray-900 pt-2">Free tools</h2>
+      <ul className="list-disc pl-5 space-y-1">
+        <li><Link to="/move-to-canada" className="text-red-600 font-medium">Move to Canada toolkit</Link>: estimate your Express Entry score, compare it with the latest real draws and see proof of funds in your own currency</li>
+        <li><Link to="/scholarships" className="text-red-600 font-medium">Scholarship Finder</Link>: international scholarships filtered by your nationality, with requirements and deadlines taken from each official website</li>
+        <li><Link to="/trackers" className="text-red-600 font-medium">Trackers</Link>: official naira exchange rates, every Express Entry draw and the Bank of Canada rate, updated daily</li>
+      </ul>
+      <h2 className="text-xl font-bold text-gray-900 pt-2">How we work</h2>
+      <p>
+        We name our sources and link to them, and we take figures from official bodies such as
+        central banks, IRCC and scholarship providers. When we get something wrong we correct it
+        and say so on the article. Sponsored content is always labelled. Our full approach is in our{' '}
+        <Link to="/editorial-standards" className="text-red-600 font-medium">Editorial Standards</Link>.
+      </p>
       <p>
         Want to join our reporting team? <Link to="/reporters/apply" className="text-red-600 font-medium">Apply here</Link>.
         For everything else, see our <Link to="/contact" className="text-red-600 font-medium">Contact page</Link> or

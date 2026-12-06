@@ -122,19 +122,27 @@ const STATIC_PAGES: Record<string, { title: string; description: string; bodyHtm
   '/about': {
     title: `About CelebUD — Who We Are | ${SITE_NAME}`,
     description:
-      'CelebUD is a digital magazine covering celebrity news, entertainment, politics, society, lifestyle, business and financial education, operated by Gemavic Media in Ontario, Canada.',
+      'CelebUD is a digital magazine for readers in Nigeria, Canada, the UK and the diaspora: news, entertainment, money and immigration, plus free tools. Operated by Gemavic Media in Ontario, Canada.',
     bodyHtml: `
 <h1>About CelebUD</h1>
 <p>Who we are and what we stand for</p>
-<p><strong>CelebUD</strong> is a digital magazine covering celebrity news, entertainment, politics, society, lifestyle, business, and financial education for readers in Africa, North America, and beyond. We publish around the clock — combining original reporting from our editorial team with curated coverage of the stories shaping our readers' world.</p>
-<p>CelebUD is operated by <strong>Gemavic Media</strong>, based in Ontario, Canada, with a reporting network across Nigeria and the diaspora. Our newsroom is led by our Editor-in-Chief and staffed by named, accountable reporters — every article on CelebUD carries a byline you can click to see who wrote or curated it.</p>
-<h2>What we cover</h2>
+<p><strong>CelebUD</strong> is a digital magazine for readers in Nigeria, Canada, the UK and the wider African diaspora. We cover news and politics, entertainment, society, money and immigration, and we build free tools for the decisions our readers face: moving abroad, funding their studies and managing their money across two countries.</p>
+<p>CelebUD is operated by <strong>Gemavic Media</strong>, based in Ontario, Canada. Every article is written by a named member of our team, and every byline links to that writer's profile and their other work.</p>
+<h2>What we publish</h2>
 <ul>
-  <li><strong>News &amp; Politics</strong> — Nigeria, Canada, and world affairs</li>
-  <li><strong>Entertainment &amp; Society</strong> — celebrity culture, film, music, and events</li>
-  <li><strong>Fin-Advisor</strong> — our dedicated financial &amp; insurance education hub with free planning calculators</li>
-  <li><strong>Lifestyle &amp; Videos</strong> — original creator content from our Content Studio</li>
+  <li><strong>News &amp; Politics</strong>: Nigeria, Canada and world affairs, explained for readers who live between them</li>
+  <li><strong>Entertainment &amp; Society</strong>: music, film, celebrity culture and the communities behind them</li>
+  <li><strong>Fin-Advisor</strong>: personal finance, insurance and tax guides, with free planning calculators</li>
+  <li><strong>Originals</strong>: features, tributes, interviews and analysis written first-hand by our newsroom</li>
 </ul>
+<h2>Free tools</h2>
+<ul>
+  <li><a href="/move-to-canada">Move to Canada toolkit</a>: estimate your Express Entry score, compare it with the latest real draws and see proof of funds in your own currency</li>
+  <li><a href="/scholarships">Scholarship Finder</a>: international scholarships filtered by your nationality, with requirements and deadlines taken from each official website</li>
+  <li><a href="/trackers">Trackers</a>: official naira exchange rates, every Express Entry draw and the Bank of Canada rate, updated daily</li>
+</ul>
+<h2>How we work</h2>
+<p>We name our sources and link to them, and we take figures from official bodies such as central banks, IRCC and scholarship providers. When we get something wrong we correct it and say so on the article. Sponsored content is always labelled. Our full approach is in our <a href="/editorial-standards">Editorial Standards</a>.</p>
 <p>Want to join our reporting team? <a href="/reporters/apply">Apply here</a>. For everything else, see our <a href="/contact">Contact page</a> or read our <a href="/editorial-standards">Editorial Standards</a>.</p>`,
   },
   '/contact': {
