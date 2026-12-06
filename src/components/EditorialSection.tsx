@@ -153,7 +153,7 @@ export function EditorialSection() {
                   src={features[0].media_content?.thumbnail_url || FALLBACK_THUMBNAIL}
                   onError={(e) => handleImageError(e, FALLBACK_THUMBNAIL)}
                   alt={features[0].title || features[0].media_content?.title || ''}
-                  className="w-full h-64 lg:h-80 object-cover"
+                  className="w-full aspect-video object-cover"
                 />
                 
                 <div className="p-6">

@@ -22,38 +22,42 @@ export function Hero({ featuredContent, badge = 'Featured' }: HeroProps) {
   return (
     <section className="pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Link to={buildArticleUrl(mainFeatured)} className="lg:col-span-2 relative group cursor-pointer overflow-hidden rounded-3xl shadow-2xl block">
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent z-10" />
-
-          <img
-            src={mainFeatured.thumbnail_url || fallbackImage}
-            alt={mainFeatured.title}
-            loading="eager"
-            fetchPriority="high"
-            width={800}
-            height={500}
-            decoding="async"
-            onError={(e) => {
-              const target = e.target as HTMLImageElement;
-              target.src = fallbackImage;
-            }}
-            className="w-full h-[500px] object-cover transform group-hover:scale-105 transition-transform duration-700"
-          />
-
-          <div className="absolute top-5 left-5 z-20 flex items-center gap-2">
-            <span className="bg-red-600 text-white px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide flex items-center gap-1">
-              <TrendingUp className="w-3 h-3" />
-              <span>{badge}</span>
-            </span>
-            {mainFeatured.categories && (
-              <span className="px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide bg-white/95 text-gray-900">
-                {mainFeatured.categories.name}
+        {/* Thumbnails are made 16:9, often with words in them. On phones and
+            tablets the picture keeps that shape (nothing cropped, nothing
+            covered) and the headline sits on a dark strip below it; from lg
+            up there is room for the full-height card with the overlay. */}
+        <Link to={buildArticleUrl(mainFeatured)} className="lg:col-span-2 relative group cursor-pointer overflow-hidden rounded-3xl shadow-2xl flex flex-col bg-gray-900">
+          <div className="relative aspect-video lg:aspect-auto lg:h-[500px] overflow-hidden">
+            <div className="hidden lg:block absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent z-10" />
+            <img
+              src={mainFeatured.thumbnail_url || fallbackImage}
+              alt={mainFeatured.title}
+              loading="eager"
+              fetchPriority="high"
+              width={1280}
+              height={720}
+              decoding="async"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                target.src = fallbackImage;
+              }}
+              className="absolute inset-0 w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
+            />
+            <div className="absolute top-3 left-3 sm:top-5 sm:left-5 z-20 flex flex-wrap items-center gap-2">
+              <span className="bg-red-600 text-white px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide flex items-center gap-1 shadow">
+                <TrendingUp className="w-3 h-3" />
+                <span>{badge}</span>
               </span>
-            )}
+              {mainFeatured.categories && (
+                <span className="px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide bg-white/95 text-gray-900 shadow">
+                  {mainFeatured.categories.name}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 z-20">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-3 leading-[1.15] line-clamp-3">
+          <div className="p-5 sm:p-6 lg:p-8 lg:absolute lg:bottom-0 lg:left-0 lg:right-0 z-20">
+            <h2 className="text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-3 leading-[1.2] line-clamp-3">
               {mainFeatured.title}
             </h2>
 
@@ -69,28 +73,30 @@ export function Hero({ featuredContent, badge = 'Featured' }: HeroProps) {
             <Link
               key={content.id}
               to={buildArticleUrl(content)}
-              className="relative group cursor-pointer overflow-hidden rounded-2xl shadow-xl h-[242px] block"
+              className="relative group cursor-pointer overflow-hidden rounded-2xl shadow-xl flex flex-col bg-gray-900 lg:block lg:h-[242px]"
             >
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent z-10" />
+              <div className="relative aspect-video lg:aspect-auto lg:absolute lg:inset-0 overflow-hidden">
+                <div className="hidden lg:block absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent z-10" />
+                <img
+                  src={content.thumbnail_url || fallbackImage}
+                  alt={content.title}
+                  loading="lazy"
+                  width={1280}
+                  height={720}
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    target.src = fallbackImage;
+                  }}
+                  className="absolute inset-0 w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
+                />
+                {content.categories && (
+                  <span className="absolute top-3 left-3 lg:top-4 lg:left-4 z-20 px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide bg-white/95 text-gray-900 shadow">
+                    {content.categories.name}
+                  </span>
+                )}
+              </div>
 
-              <img
-                src={content.thumbnail_url || fallbackImage}
-                alt={content.title}
-                loading="lazy"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.src = fallbackImage;
-                }}
-                className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
-              />
-
-              {content.categories && (
-                <span className="absolute top-4 left-4 z-20 px-2.5 py-1 rounded text-[11px] font-semibold uppercase tracking-wide bg-white/95 text-gray-900">
-                  {content.categories.name}
-                </span>
-              )}
-
-              <div className="absolute bottom-0 left-0 right-0 p-4 z-20">
+              <div className="p-4 lg:absolute lg:bottom-0 lg:left-0 lg:right-0 z-20">
                 <h3 className="text-lg font-bold tracking-tight text-white line-clamp-2 leading-snug">
                   {content.title}
                 </h3>
