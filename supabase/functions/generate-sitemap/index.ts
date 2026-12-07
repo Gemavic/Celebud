@@ -102,6 +102,7 @@ Deno.serve(async (req: Request) => {
         .select('id, slug, title, description, updated_at, published_at')
         .eq('is_published', true)
         .eq('is_manual', true) // originals only — wire stories are noindex
+        .eq('is_tribute', false) // personal tributes are noindex too
         .gte('published_at', cutoff)
         .order('published_at', { ascending: false })
         .limit(1000);
@@ -117,6 +118,7 @@ Deno.serve(async (req: Request) => {
           .select('id, slug, title, description, updated_at, published_at')
           .eq('is_published', true)
           .eq('is_manual', true)
+          .eq('is_tribute', false)
           .order('published_at', { ascending: false })
           .limit(5);
         if (recentError) throw recentError;
@@ -200,6 +202,7 @@ Deno.serve(async (req: Request) => {
         // Only CelebUD's own newsroom articles are offered to Google; the
         // wire-based ones stay readable on the site but are noindex.
         .eq('is_manual', true)
+        .eq('is_tribute', false) // personal tributes stay on the site but out of Google
         .gte('word_count', THIN_ARTICLE_WORDS)
         .order('updated_at', { ascending: false })
         .range(from, from + PAGE - 1);

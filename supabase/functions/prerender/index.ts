@@ -1030,8 +1030,10 @@ ${relatedHtml}`;
         // stay fully readable but are not offered to Google: the owner chose
         // (Nov 2026) to have Search judge the site on its original work.
         // To index them again, delete the `!article.is_manual ||` below.
+        // Personal tributes (is_tribute) are the same: kept for families to
+        // read and share, but not offered to Google (owner's choice, Dec 2026).
         robots:
-          !article.is_manual || countWords(article.content || article.description || '') < THIN_ARTICLE_WORDS
+          !article.is_manual || article.is_tribute || countWords(article.content || article.description || '') < THIN_ARTICLE_WORDS
             ? 'noindex,follow'
             : undefined,
       });
@@ -1040,7 +1042,7 @@ ${relatedHtml}`;
         headers: {
           ...corsHeaders,
           'Content-Type': 'text/html; charset=utf-8',
-          ...(!article.is_manual ? { 'X-Robots-Tag': 'noindex, follow' } : {}),
+          ...(!article.is_manual || article.is_tribute ? { 'X-Robots-Tag': 'noindex, follow' } : {}),
         },
       });
     }
