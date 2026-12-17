@@ -246,6 +246,36 @@ function slugify(input: string): string {
     .slice(0, 80);
 }
 
+// "Read also" links inside the story. Copy of src/utils/readAlso.ts (the
+// browser version); keep the two in step. After the top-level paragraph 40%
+// of the way through, and a second at 75% when there are 10+ paragraphs.
+function topLevelParagraphEnds(html: string): number[] {
+  const ends: number[] = [];
+  let depth = 0;
+  const re = /<(\/?)(table|ul|ol|blockquote|figure|pre)\b[^>]*>|<\/p>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    if (m[2]) depth = Math.max(0, depth + (m[1] ? -1 : 1));
+    else if (depth === 0) ends.push(m.index + m[0].length);
+  }
+  return ends;
+}
+
+function insertReadAlso(html: string, links: Array<{ id: string; title: string; slug?: string | null }>): string {
+  if (!html || links.length === 0) return html;
+  const ends = topLevelParagraphEnds(html);
+  if (ends.length < 6) return html;
+  const spots = [ends[Math.floor(ends.length * 0.4) - 1]];
+  if (ends.length >= 10 && links.length > 1) spots.push(ends[Math.floor(ends.length * 0.75) - 1]);
+  let out = html;
+  for (let i = spots.length - 1; i >= 0; i--) {
+    const l = links[i];
+    const box = `<div class="read-also"><strong>Read also: </strong><a href="${articlePath(l)}">${escapeHtml(l.title || '')}</a></div>`;
+    out = out.slice(0, spots[i]) + box + out.slice(spots[i]);
+  }
+  return out;
+}
+
 function articlePath(article: { id: string; slug?: string | null; title?: string | null }): string {
   const slug = article.slug?.trim() || (article.title ? slugify(article.title) : '');
   return slug ? `/article/${article.id}/${slug}` : `/article/${article.id}`;
@@ -914,36 +944,47 @@ ${ownFile
       // to believe any single article matters. Same category first, then
       // recent articles to fill, so even a thin category still produces a
       // usable trail.
-      const { data: sameCategory } = article.category_id
-        ? await supabase
+      // Ranked by the related_articles() database function (TF-IDF
+      // similarity, refreshed every 30 minutes; see
+      // supabase/migrations/20261217200000_article_related.sql). If that
+      // call fails, fall back to the newest stories in the same category.
+      let related: Array<{ id: string; title: string; slug?: string | null }> = [];
+      try {
+        const { data: ranked } = await supabase.rpc('related_articles', { p_id: article.id, p_limit: 6 });
+        if (Array.isArray(ranked)) related = ranked;
+      } catch (_e) { /* fall through to the fallback below */ }
+      if (related.length === 0) {
+        const { data: sameCategory } = article.category_id
+          ? await supabase
+              .from('media_content')
+              .select('id, title, slug, description')
+              .eq('media_type', 'article')
+              .eq('is_published', true)
+              .eq('category_id', article.category_id)
+              .neq('id', article.id)
+              .order('published_at', { ascending: false })
+              .limit(6)
+          : { data: [] };
+
+        related = sameCategory || [];
+        if (related.length < 6) {
+          // Deliberately no .not('id','in',...) here: PostgREST requires UUIDs
+          // in an `in` list to be quoted, and an unquoted list fails the whole
+          // query -- which silently yields no links at all. Over-fetch a small
+          // batch and de-duplicate in code instead; it cannot fail this way.
+          const exclude = new Set([article.id, ...related.map((r: { id: string }) => r.id)]);
+          const { data: filler } = await supabase
             .from('media_content')
             .select('id, title, slug, description')
             .eq('media_type', 'article')
             .eq('is_published', true)
-            .eq('category_id', article.category_id)
-            .neq('id', article.id)
             .order('published_at', { ascending: false })
-            .limit(6)
-        : { data: [] };
-
-      let related = sameCategory || [];
-      if (related.length < 6) {
-        // Deliberately no .not('id','in',...) here: PostgREST requires UUIDs
-        // in an `in` list to be quoted, and an unquoted list fails the whole
-        // query -- which silently yields no links at all. Over-fetch a small
-        // batch and de-duplicate in code instead; it cannot fail this way.
-        const exclude = new Set([article.id, ...related.map((r: { id: string }) => r.id)]);
-        const { data: filler } = await supabase
-          .from('media_content')
-          .select('id, title, slug, description')
-          .eq('media_type', 'article')
-          .eq('is_published', true)
-          .order('published_at', { ascending: false })
-          .limit(18);
-        related = [
-          ...related,
-          ...(filler || []).filter((f: { id: string }) => !exclude.has(f.id)),
-        ].slice(0, 6);
+            .limit(18);
+          related = [
+            ...related,
+            ...(filler || []).filter((f: { id: string }) => !exclude.has(f.id)),
+          ].slice(0, 6);
+        }
       }
 
       const relatedHtml = related.length
@@ -1016,7 +1057,7 @@ ${ownFile
       : ''
   }</p>
   ${article.thumbnail_url ? `<img src="${article.thumbnail_url}" alt="${escapeHtml(article.title)}" />` : ''}
-  <div>${stripTrailingEmptyBlocks(article.content || '') || escapeHtml(article.description || '')}</div>
+  <div>${insertReadAlso(stripTrailingEmptyBlocks(article.content || ''), related.slice(0, 2)) || escapeHtml(article.description || '')}</div>
   ${article.categories ? `<p>Category: <a href="/?category=${article.categories.slug}">${escapeHtml(article.categories.name)}</a></p>` : ''}
 </article>
 ${relatedHtml}`;

@@ -16,6 +16,7 @@ import { isHtmlContent } from '../utils/articleContent';
 import { buildArticleUrl } from '../utils/articleUrl';
 import { getVideoEmbedUrl } from '../utils/videoEmbed';
 import { sanitizeHtml } from '../utils/htmlSanitizer';
+import { insertReadAlso } from '../utils/readAlso';
 import { ArrowLeft, Clock, Share2, Facebook, Twitter, Linkedin, Instagram, Check } from 'lucide-react';
 import { Loader2 } from 'lucide-react';
 import { useArticle } from '../hooks/useArticles';
@@ -65,55 +66,14 @@ export function ArticleDetail() {
     if (!id || !article) return;
 
     const loadRelatedArticles = async () => {
-      if (!article.category_id) return;
-
-      // Pull a recent pool from the same section, then rank it by how much
-      // it genuinely overlaps with THIS story. The previous version took
-      // three rows with no ordering at all, so "Related Articles" was
-      // effectively whichever rows the database happened to return.
-      const { data: pool } = await supabase
-        .from('media_content')
-        .select('*, categories(*), authors(*)')
-        .eq('category_id', article.category_id)
-        .eq('media_type', 'article')
-        .eq('is_published', true)
-        .neq('id', id)
-        .order('published_at', { ascending: false })
-        .limit(40);
-
-      if (!pool || pool.length === 0) return;
-
-      const stop = new Set([
-        'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'why',
-        'how', 'you', 'your', 'are', 'was', 'has', 'have', 'not', 'but',
-        'news', 'canada', 'canadian',
-      ]);
-      const terms = (text: string) =>
-        new Set(
-          (text || '')
-            .toLowerCase()
-            .replace(/[^a-z0-9\s]/g, ' ')
-            .split(/\s+/)
-            .filter((w) => w.length > 3 && !stop.has(w))
-        );
-
-      const mine = terms(`${article.title} ${article.seo_keywords || ''}`);
-
-      const scored = (pool as MediaContentWithRelations[])
-        .map((candidate) => {
-          const theirs = terms(`${candidate.title} ${candidate.seo_keywords || ''}`);
-          let overlap = 0;
-          theirs.forEach((t) => { if (mine.has(t)) overlap++; });
-          // Nudge the newsroom's own written pieces upward — they are the
-          // articles worth keeping a reader on the site for.
-          const ownWork = !candidate.source_id ? 1.5 : 0;
-          return { candidate, score: overlap + ownWork };
-        })
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 6)
-        .map((s) => s.candidate);
-
-      setRelatedArticles(scored);
+      // Ranked by the related_articles() database function: TF-IDF
+      // similarity of title, keywords, summary and body, refreshed every
+      // 30 minutes, topped up with the newest same-category stories.
+      // See supabase/migrations/20261217200000_article_related.sql.
+      const { data } = await supabase.rpc('related_articles' as never, { p_id: id, p_limit: 6 } as never);
+      if (Array.isArray(data)) {
+        setRelatedArticles(data as unknown as MediaContentWithRelations[]);
+      }
     };
 
     loadRelatedArticles();
@@ -277,8 +237,25 @@ export function ArticleDetail() {
 
   const sanitizedHtml = useMemo(() => {
     if (!article || !useHtmlContent) return '';
-    return sanitizeHtml(rawContent);
-  }, [article, useHtmlContent, rawContent]);
+    // "Read also" links go in after sanitising, so they are not stripped,
+    // and use the two most closely related stories.
+    return insertReadAlso(sanitizeHtml(rawContent), relatedArticles.slice(0, 2));
+  }, [article, useHtmlContent, rawContent, relatedArticles]);
+
+  // Links to other CelebUD pages inside the story ("Read also", or ones an
+  // editor typed) open inside the app instead of reloading the whole site.
+  const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as HTMLElement).closest('a');
+    const href = a?.getAttribute('href');
+    if (!a || !href || a.target === '_blank') return;
+    const internal = href.startsWith('/') && !href.startsWith('//');
+    const sameSite = /^https?:\/\/(www\.)?celebud\.com(\/|$)/i.test(href);
+    if (!internal && !sameSite) return;
+    e.preventDefault();
+    navigate(internal ? href : href.replace(/^https?:\/\/(www\.)?celebud\.com/i, '') || '/');
+    window.scrollTo(0, 0);
+  };
 
   const showPartner = !!article && articleAllowsPartner(article.categories?.slug, article.title);
   // Split rich HTML after its third paragraph so the sponsored card sits
@@ -480,12 +457,13 @@ export function ArticleDetail() {
               <>
                 {htmlParts ? (
                   <>
-                    <div className="article-rich-content text-gray-700 text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: htmlParts[0] }} />
+                    <div onClick={handleContentClick} className="article-rich-content text-gray-700 text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: htmlParts[0] }} />
                     <PartnerCard variant="article" />
-                    <div className="article-rich-content text-gray-700 text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: htmlParts[1] }} />
+                    <div onClick={handleContentClick} className="article-rich-content text-gray-700 text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: htmlParts[1] }} />
                   </>
                 ) : (
                   <div
+                    onClick={handleContentClick}
                     className="article-rich-content text-gray-700 text-base leading-relaxed"
                     dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
                   />
