@@ -101,6 +101,30 @@
          One loader for both; each product gets its own config line. -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-C5KG5YM88G"></script>
     <script>
+      // Keep staff out of Analytics. Staff pages (/admin, /editorial, /studio) never
+      // send hits, and a browser that has opened one is remembered as a staff browser,
+      // so the team reading the public site is not counted as readers either.
+      // GA checks window['ga-disable-<ID>'] before every hit, and this wrapper on
+      // history.pushState is installed before gtag.js loads, so the flag is already
+      // updated when GA records an in-app page change. Google Ads is not affected.
+      (function () {
+        var KEY = 'ga-disable-G-C5KG5YM88G';
+        var STAFF = /^\/(admin|studio|editorial)(\/|$)/;
+        function check() {
+          var staff = STAFF.test(location.pathname);
+          try {
+            if (staff) localStorage.setItem('celebud_staff_browser', '1');
+            if (localStorage.getItem('celebud_staff_browser') === '1') staff = true;
+          } catch (e) {}
+          window[KEY] = staff;
+        }
+        check();
+        ['pushState', 'replaceState'].forEach(function (m) {
+          var orig = history[m];
+          history[m] = function () { var r = orig.apply(this, arguments); check(); return r; };
+        });
+        window.addEventListener('popstate', check);
+      })();
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
