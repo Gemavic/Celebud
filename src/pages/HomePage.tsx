@@ -446,9 +446,9 @@ function HomePage() {
               <ul className="space-y-2 text-gray-400">
                 {categories.slice(0, 4).map((category: any) => (
                   <li key={category.id}>
-                    <a href="#" className="hover:text-white transition-colors">
+                    <Link to={`/?category=${category.slug}`} className="hover:text-white transition-colors">
                       {category.name}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
