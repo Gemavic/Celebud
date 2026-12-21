@@ -175,6 +175,7 @@ async function servePrerendered(target: URL, ua: string): Promise<Response> {
   // A build failure must never become what Google indexes — let the normal
   // app shell answer instead.
   if (res.status >= 500) return next();
+  if (res.status === 404) return notFoundPage(target.searchParams.get('path') || '/');
   return htmlResponse(await res.text(), res.status, res.headers.get('x-robots-tag'));
 }
 
@@ -298,6 +299,9 @@ export default async function middleware(request: Request) {
       const page = await serveFullPage(target, ua, url.origin, request.headers.get('cookie') || '')
         .catch((e) => `unexpected: ${(e as Error).message}`.slice(0, 200));
       if (typeof page !== 'string') return page;
+      // An unpublished or deleted article: a real 404 page for people too,
+      // not the app shell with a 200 (which Google reports as a soft 404).
+      if (page === 'build status 404') return notFoundPage(raw);
       // Why the full page could not be built — visible in the response
       // headers (and the daily check), never to readers.
       if (!isBot) return next({ headers: { 'x-celebud-ssr': page.replace(/[^\x20-\x7e]/g, ' ') } });

@@ -938,13 +938,18 @@ ${ownFile
     const articleMatch = path.match(/^\/article\/([^/]+)/);
     if (articleMatch) {
       const id = articleMatch[1];
-      const { data: article } = await supabase
+      const { data: article, error: articleError } = await supabase
         .from('media_content')
         .select('*, categories(name, slug), authors(name)')
         .eq('id', id)
         .eq('is_published', true)
         .maybeSingle();
 
+      // A database hiccup must not turn a real article into a 404: answer
+      // 500 so the middleware falls back to the app.
+      if (articleError) {
+        return new Response('Lookup failed', { status: 500, headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8' } });
+      }
       if (!article) {
         return new Response('Not found', { status: 404, headers: { ...corsHeaders, 'Content-Type': 'text/plain; charset=utf-8' } });
       }
