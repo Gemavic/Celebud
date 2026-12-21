@@ -235,6 +235,13 @@ async function serveFullPage(target: URL, ua: string, origin: string, cookie: st
   return htmlResponse(merged, 200, res.headers.get('x-robots-tag'));
 }
 
+// Old article id -> address of the guide it was merged into (Dec 2026).
+const CRITICAL_ILLNESS_GUIDE = '/article/18535729-9d1e-4067-a1bf-9702ccac4f91/critical-illness-insurance-explained-coverage-costs-and-value';
+const MERGED_ARTICLES: Record<string, string> = {
+  '98e37a76-f9f0-4fd7-aa75-a1ae3b8e3aaa': CRITICAL_ILLNESS_GUIDE,
+  'f163763b-2a12-40da-8e67-6e2fb3ad22e2': CRITICAL_ILLNESS_GUIDE,
+};
+
 // Paths whose crawler version vercel.json used to rewrite straight to
 // Prerender (and so arrived as text/plain). Handled here now instead.
 const REWRITTEN_FOR_BOTS = /^\/(article|watch)\/[^/]+(\/[^/]+)?$/;
@@ -257,6 +264,13 @@ export default async function middleware(request: Request) {
     // Old or mistyped homepage addresses that someone has linked to.
     if (path === '/homepage' || path === '/home' || path === '/index') {
       return Response.redirect(`${url.origin}/`, 301);
+    }
+
+    // Articles merged into a fuller guide: send readers and Google to the
+    // guide with a permanent redirect so the old pages pass their signals on.
+    const mergedMatch = path.match(/^\/article\/([0-9a-f-]{36})(?:\/|$)/);
+    if (mergedMatch && MERGED_ARTICLES[mergedMatch[1]]) {
+      return Response.redirect(`${url.origin}${MERGED_ARTICLES[mergedMatch[1]]}`, 301);
     }
 
     if (RETIRED_ELECTION.test(path)) return notFoundPage(raw, true);
