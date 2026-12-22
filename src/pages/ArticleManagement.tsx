@@ -12,6 +12,7 @@ import { sanitizeHtml } from '../utils/htmlSanitizer';
 import { getVideoEmbedUrl, getVideoThumbnail, isEmbeddableVideoUrl } from '../utils/videoEmbed';
 import { Search, Filter, RefreshCw, Eye, Calendar, Pencil, Trash2, X, Save, CheckCircle, Share2, Send, Copy, CheckCheck, Facebook, MessageCircle, Bell, Plus, Sparkles, AlertTriangle, Image as ImageIcon, Video, FileText, Pin, Archive, Clock } from 'lucide-react';
 import { formatDistanceToNow } from '../utils/date';
+import { fetchPlanTopics, briefFor, briefAsNotes, markPlanTopic, type PlanTopic } from '../utils/contentPlan';
 
 // Posts to the CelebUD Facebook Page + Telegram channel via the
 // share-to-socials edge function on the Celebud project (fully migrated
@@ -216,6 +217,12 @@ export function ArticleManagement() {
   const [aiGenerating, setAiGenerating] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiGenerated, setAiGenerated] = useState(false);
+  // Topics from the content calendar (content_plan). Choosing one fills the
+  // AI panel and the article fields, and is sent to the drafting function
+  // as a brief so the draft follows the planned sections.
+  const [planTopics, setPlanTopics] = useState<PlanTopic[]>([]);
+  const [planLoading, setPlanLoading] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<PlanTopic | null>(null);
   const [thumbnailUploading, setThumbnailUploading] = useState(false);
   const [thumbnailUploadError, setThumbnailUploadError] = useState<string | null>(null);
   const [thumbnailGenerating, setThumbnailGenerating] = useState(false);
@@ -1093,6 +1100,12 @@ export function ArticleManagement() {
   const openNewArticle = () => {
     setIsCreatingNew(true);
     setPublishBlockedBy(null);
+    setSelectedPlan(null);
+    setPlanLoading(true);
+    fetchPlanTopics()
+      .then(setPlanTopics)
+      .catch((e) => console.warn('Could not load the content plan:', e))
+      .finally(() => setPlanLoading(false));
     setAiTopic('');
     setAiNotes('');
     setAiError(null);
@@ -1233,6 +1246,22 @@ export function ArticleManagement() {
     }
   };
 
+  const choosePlanTopic = (planKey: string) => {
+    const topic = planTopics.find((t) => t.plan_key === planKey) || null;
+    setSelectedPlan(topic);
+    if (!topic) return;
+    setAiTopic(topic.headline);
+    setAiNotes(briefAsNotes(topic));
+    setAiError(null);
+    const cat = categories.find((c) => c.name.toLowerCase() === (topic.category || '').toLowerCase());
+    setEditForm((f) => ({
+      ...f,
+      title: topic.headline,
+      category_id: cat?.id || f.category_id,
+      seo_keywords: topic.search_phrase || f.seo_keywords,
+    }));
+  };
+
   const generateDraft = async () => {
     if (!aiTopic.trim()) {
       setAiError('Enter a topic or brief first');
@@ -1256,7 +1285,7 @@ export function ArticleManagement() {
           'Authorization': `Bearer ${session.access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ topic: aiTopic, notes: aiNotes || undefined }),
+        body: JSON.stringify({ topic: aiTopic, notes: aiNotes || undefined, brief: selectedPlan ? briefFor(selectedPlan) : undefined }),
       });
 
       let data: { error?: string; draft?: Record<string, string> };
@@ -1271,12 +1300,18 @@ export function ArticleManagement() {
       }
 
       const draft = data.draft;
-      const matchedCategory = categories.find(
-        (c) => c.name.toLowerCase() === (draft.suggested_category || '').toLowerCase()
-      );
+      // A planned topic keeps its planned headline, category and search
+      // phrase; the AI's own suggestions fill only what the plan leaves open.
+      const matchedCategory =
+        (selectedPlan && categories.find((c) => c.name.toLowerCase() === (selectedPlan.category || '').toLowerCase())) ||
+        categories.find((c) => c.name.toLowerCase() === (draft.suggested_category || '').toLowerCase());
+      const planPhrase = selectedPlan?.search_phrase?.trim();
+      const keywords = planPhrase && !(draft.seo_keywords || '').toLowerCase().includes(planPhrase.toLowerCase())
+        ? [planPhrase, draft.seo_keywords].filter(Boolean).join(', ')
+        : draft.seo_keywords || '';
 
       setEditForm({
-        title: draft.title || '',
+        title: selectedPlan?.headline || draft.title || '',
         description: draft.description || '',
         content: toEditableHtml(draft.content || ''),
         thumbnail_url: '',
@@ -1288,10 +1323,11 @@ export function ArticleManagement() {
         is_trending: false,
         is_pinned: false,
         seo_title: draft.seo_title || '',
-        seo_keywords: draft.seo_keywords || '',
+        seo_keywords: keywords,
         schedule_at: '',
       });
       setAiGenerated(true);
+      if (selectedPlan) markPlanTopic(selectedPlan.plan_key, 'drafting');
     } catch (err: unknown) {
       console.error('Error generating draft:', err);
       const msg = err instanceof Error ? err.message : 'Failed to generate draft';
@@ -1764,6 +1800,11 @@ export function ArticleManagement() {
         : await supabase.from('media_content').insert(payload).select('id').maybeSingle();
 
       if (error) throw error;
+
+      // Tie the saved article back to the planned topic it came from.
+      if (selectedPlan && savedRow?.id) {
+        markPlanTopic(selectedPlan.plan_key, payload.is_published ? 'published' : 'drafting', savedRow.id);
+      }
 
       // A blocked save stays open with the violation list visible, so it
       // reads as "fix these and try again" rather than a normal success.
@@ -2831,6 +2872,39 @@ export function ArticleManagement() {
                     <h3 className="font-semibold text-gray-900">Generate a draft with AI</h3>
                   </div>
                   <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-violet-800 mb-1">From the content calendar</label>
+                      <select
+                        value={selectedPlan?.plan_key || ''}
+                        onChange={(e) => choosePlanTopic(e.target.value)}
+                        className="w-full px-3 py-2.5 border border-violet-200 rounded-lg bg-white text-sm focus:ring-2 focus:ring-violet-500"
+                      >
+                        <option value="">{planLoading ? 'Loading planned topics…' : planTopics.length ? `Choose a planned topic (${planTopics.length})…` : 'No planned topics'}</option>
+                        {planTopics.map((t) => (
+                          <option key={t.plan_key} value={t.plan_key}>
+                            {t.plan_date} {t.slot || ''} · {t.category} · {t.headline}{t.status === 'drafting' ? ' (draft started)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {selectedPlan && (
+                      <div className="rounded-lg border border-violet-200 bg-white p-3 text-sm text-gray-700 space-y-1.5">
+                        <p><span className="font-semibold">Audience:</span> {selectedPlan.audience} · <span className="font-semibold">Format:</span> {selectedPlan.format} · <span className="font-semibold">Category:</span> {selectedPlan.category}</p>
+                        <p><span className="font-semibold">Angle:</span> {selectedPlan.angle}</p>
+                        {selectedPlan.outline?.length > 0 && (
+                          <div>
+                            <span className="font-semibold">Sections (H2):</span>
+                            <ol className="list-decimal ml-5 mt-1">
+                              {selectedPlan.outline.map((h) => <li key={h}>{h}</li>)}
+                            </ol>
+                          </div>
+                        )}
+                        <p><span className="font-semibold">Original element (you add this):</span> {selectedPlan.original_element}</p>
+                        <p><span className="font-semibold">Sources to check:</span> {selectedPlan.sources}</p>
+                        <p><span className="font-semibold">Search phrase:</span> {selectedPlan.search_phrase}{selectedPlan.image ? <> · <span className="font-semibold">Image:</span> {selectedPlan.image}</> : null}</p>
+                        <p className="text-xs text-gray-500">Title, category and SEO keywords have been filled in. Press Generate draft to write the article to these sections.</p>
+                      </div>
+                    )}
                     <input
                       type="text"
                       value={aiTopic}

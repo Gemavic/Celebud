@@ -24,6 +24,16 @@ const GEMINI_MODEL = 'gemini-flash-latest';
 interface DraftRequest {
   topic: string;
   notes?: string;
+  brief?: {
+    headline: string;
+    audience?: string;
+    format?: string;
+    angle?: string;
+    outline?: string[];
+    original_element?: string;
+    sources?: string;
+    search_phrase?: string;
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -72,7 +82,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const { topic, notes }: DraftRequest = await req.json();
+    const { topic, notes, brief }: DraftRequest = await req.json();
     if (!topic || !topic.trim()) {
       return new Response(JSON.stringify({ error: 'A topic or brief is required' }), {
         status: 400,
@@ -123,7 +133,22 @@ DISCLAIMER: finally, append a content-appropriate disclaimer tailored to THIS ar
 
 The JSON's "content" value must be a single valid JSON string (escape any double quotes inside the HTML).`;
 
-    const userPrompt = `Write a draft article on: ${topic}${notes ? `\n\nAdditional notes/research from the editor:\n${notes}` : ''}`;
+    const basePrompt = `Write a draft article on: ${topic}${notes ? `\n\nAdditional notes/research from the editor:\n${notes}` : ''}`;
+    // A topic picked from the content calendar arrives with a brief: the
+    // draft must follow its sections and leave the editor's own reporting
+    // (interviews, price checks, tests) as clearly marked placeholders.
+    const clean = (v?: string) => (v || '').replace(/[\r\n]+/g, ' ').slice(0, 600);
+    const briefPrompt = brief && brief.headline
+      ? `\n\nEDITORIAL BRIEF from the content calendar. Follow it:
+- Headline: "${clean(brief.headline)}". Use it as the "title" (shorten only if over 100 characters).
+- Audience: ${clean(brief.audience) || 'general'}. Format: ${clean(brief.format) || 'article'}.
+- Angle: ${clean(brief.angle)}
+${(brief.outline || []).length ? `- Use these as the <h2> sections, in this order (light rewording allowed), then Conclusion and Sources:\n${(brief.outline || []).slice(0, 12).map((h, i) => `  ${i + 1}. ${clean(h)}`).join('\n')}` : ''}
+- Target search phrase: "${clean(brief.search_phrase)}". Use it naturally in the first paragraph and one heading, and put it first in "seo_keywords".
+- Original element the editor will add: "${clean(brief.original_element)}". Do NOT invent it: no made-up interviews, quotes, prices, tests or reader stories. Where it belongs, insert exactly <p><em>[Editor to add: ${clean(brief.original_element)}]</em></p>.
+- Sources to check: ${clean(brief.sources)}. Cite them in Sources only where you found the real page; never invent URLs or figures.`
+      : '';
+    const userPrompt = basePrompt + briefPrompt;
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
     const body = {
