@@ -34,6 +34,7 @@ const WatchPage = lazy(() => import('./pages/WatchPage').then(m => ({ default: m
 const AuthorPage = lazy(() => import('./pages/AuthorPage').then(module => ({ default: module.AuthorPage })));
 const AboutPage = lazy(() => import('./pages/TrustPages').then(module => ({ default: module.AboutPage })));
 const ContactPage = lazy(() => import('./pages/TrustPages').then(module => ({ default: module.ContactPage })));
+const TermsPage = lazy(() => import('./pages/TrustPages').then(module => ({ default: module.TermsPage })));
 const EditorialStandardsPage = lazy(() => import('./pages/TrustPages').then(module => ({ default: module.EditorialStandardsPage })));
 
 function LoadingFallback() {
@@ -77,6 +78,7 @@ function App() {
             <Route path="/admin/creators" element={<CreatorManagement />} />
             <Route path="/studio" element={<ContentStudio />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsPage />} />
             <Route path="/admin/writers" element={<WritersDashboard />} />
             <Route path="/reporters/apply" element={<ReporterSignup />} />
             {/* Same form. People are told to "register as a curator" because

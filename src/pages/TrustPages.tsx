@@ -2,6 +2,7 @@
 // Trust & transparency pages required for Google News Publisher approval
 // and general reader trust: About Us, Contact, and Editorial Standards.
 import { useEffect } from 'react';
+import { TERMS_BODY_HTML, TERMS_DESCRIPTION, TERMS_TITLE } from '../content/terms';
 import { Link } from 'react-router-dom';
 import { Header } from '../components/Header';
 import { updateMetaTags } from '../utils/seo';
@@ -182,6 +183,19 @@ export function EditorialStandardsPage() {
         through a vetted <Link to="/reporters/apply" className="text-red-600 font-medium">application process</Link> reviewed
         by our Editor-in-Chief.
       </p>
+    </TrustShell>
+  );
+}
+
+export function TermsPage() {
+  return (
+    <TrustShell
+      title="Terms of Use"
+      subtitle="The rules for using CelebUD"
+      seoTitle={TERMS_TITLE}
+      seoDescription={TERMS_DESCRIPTION}
+    >
+      <div className="terms-body space-y-4 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_a]:text-red-600" dangerouslySetInnerHTML={{ __html: TERMS_BODY_HTML }} />
     </TrustShell>
   );
 }

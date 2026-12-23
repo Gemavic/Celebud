@@ -52,6 +52,7 @@ const KNOWN_EXACT = new Set([
   '/about',
   '/contact',
   '/privacy',
+  '/terms',
   '/editorial-standards',
   '/editorial',
   '/originals',
@@ -85,6 +86,7 @@ const PRERENDER_EXACT = new Set([
   '/about',
   '/contact',
   '/privacy',
+  '/terms',
   '/editorial-standards',
   '/originals',
   '/fin-advisor',
@@ -150,6 +152,7 @@ function notFoundPage(pathname: string, gone = false): Response {
       <li><a href="/contact">Contact</a></li>
       <li><a href="/editorial-standards">Editorial Standards</a></li>
       <li><a href="/privacy">Privacy Policy</a></li>
+      <li><a href="/terms">Terms of Use</a></li>
     </ul>
   </div>
 </body>
@@ -237,7 +240,9 @@ async function serveFullPage(target: URL, ua: string, origin: string, cookie: st
 
 // Old article id -> address of the guide it was merged into (Dec 2026).
 const CRITICAL_ILLNESS_GUIDE = '/article/18535729-9d1e-4067-a1bf-9702ccac4f91/critical-illness-insurance-explained-coverage-costs-and-value';
+const JAMB_2027_GUIDE = '/article/aace105d-32fb-4bce-b0f7-70ab4f5d9ebd/jamb-2027-utme-registration-timeline-fees-and-mistakes-to-avoid';
 const MERGED_ARTICLES: Record<string, string> = {
+  '3dbdb6e0-dca7-45a3-bce5-87a3d18bcd86': JAMB_2027_GUIDE,
   '98e37a76-f9f0-4fd7-aa75-a1ae3b8e3aaa': CRITICAL_ILLNESS_GUIDE,
   'f163763b-2a12-40da-8e67-6e2fb3ad22e2': CRITICAL_ILLNESS_GUIDE,
 };

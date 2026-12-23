@@ -463,6 +463,8 @@ function HomePage() {
               <span className="text-gray-600">|</span>
               <Link to="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
               <span className="text-gray-600">|</span>
+              <Link to="/terms" className="hover:text-white transition-colors">Terms of Use</Link>
+              <span className="text-gray-600">|</span>
               <Link to="/contact" className="hover:text-white transition-colors">Contact</Link>
             </div>
             <p>&copy; {new Date().getFullYear()} CelebUD. All rights reserved.</p>

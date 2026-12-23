@@ -239,6 +239,7 @@ Deno.serve(async (req: Request) => {
       // save button), not reader-facing content — submitting it asked
       // Google to index a staff tool that renders as a login prompt.
       { url: '/privacy', priority: '0.5', changefreq: 'yearly' },
+      { url: '/terms', priority: '0.4', changefreq: 'yearly' },
     ];
 
     let sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n';

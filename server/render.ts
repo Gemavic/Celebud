@@ -16,6 +16,7 @@
 // Cloudflare Worker).
 
 import { createClient } from '@supabase/supabase-js';
+import { TERMS_BODY_HTML, TERMS_DESCRIPTION, TERMS_TITLE } from '../src/content/terms';
 // @ts-nocheck — ported verbatim from supabase/functions/prerender (Deno).
 // The site now builds its own server pages from this module (called by
 // middleware.ts), instead of fetching them from the Supabase function:
@@ -180,6 +181,11 @@ const STATIC_PAGES: Record<string, { title: string; description: string; bodyHtm
 <h2>Our team</h2>
 <p>Every byline links to an author profile listing that reporter's coverage. Reporters join through a vetted <a href="/reporters/apply">application process</a> reviewed by our Editor-in-Chief.</p>`,
   },
+  '/terms': {
+    title: TERMS_TITLE,
+    description: TERMS_DESCRIPTION,
+    bodyHtml: `\n<h1>Terms of Use</h1>\n<p>The rules for using CelebUD</p>${TERMS_BODY_HTML}`,
+  },
   '/privacy': {
     title: `Privacy Policy | ${SITE_NAME}`,
     description:
@@ -324,6 +330,7 @@ const SITE_FOOTER = `<footer><nav aria-label="Site"><ul>
 <li><a href="/contact">Contact</a></li>
 <li><a href="/editorial-standards">Editorial Standards</a></li>
 <li><a href="/privacy">Privacy Policy</a></li>
+<li><a href="/terms">Terms of Use</a></li>
 </ul></nav></footer>`;
 
 function baseHtml({
