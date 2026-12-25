@@ -1,6 +1,7 @@
 import { SsrHandoff } from './components/SsrHandoff';
 import { UpdateBanner } from './components/UpdateBanner';
 import { lazy, Suspense } from 'react';
+import { SeasonalGreeting } from './components/SeasonalGreeting';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -98,6 +99,7 @@ function App() {
             <Route path="/admin/reporters" element={<ReporterManagement />} />
           </Routes>
         </Suspense>
+        <SeasonalGreeting />
       </Router>
     </ErrorBoundary>
   );

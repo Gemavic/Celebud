@@ -146,3 +146,28 @@ ins.adsbygoogle[data-ad-status='unfilled'] {
   font-size: 0.95rem;
 }
 .opinion-label strong { color: #b91c1c; letter-spacing: 0.05em; }
+
+/* Season's greetings ribbon (src/components/SeasonalGreeting.tsx) */
+.seasonal-greeting {
+  background:
+    radial-gradient(circle at 8% 30%, rgba(255,255,255,0.35) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 23% 70%, rgba(255,255,255,0.3) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 41% 25%, rgba(255,255,255,0.3) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 58% 75%, rgba(255,255,255,0.3) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 77% 35%, rgba(255,255,255,0.35) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 92% 65%, rgba(255,255,255,0.3) 0 1px, transparent 1.5px),
+    linear-gradient(90deg, #991b1b 0%, #b91c1c 45%, #166534 100%);
+  border-top: 2px solid #facc15;
+}
+.seasonal-greeting__track {
+  width: max-content;
+  animation: seasonal-scroll 45s linear infinite;
+}
+.seasonal-greeting:hover .seasonal-greeting__track { animation-play-state: paused; }
+@keyframes seasonal-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-greeting__track { animation: none; }
+}
