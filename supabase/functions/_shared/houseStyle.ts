@@ -284,7 +284,7 @@ export const AI_TELLS: Array<[RegExp, string]> = [
   [/\bwhether you(?:'re| are)\b[^.]{0,80}\bor\b/i, 'whether you are ... or ...'],
   [/\btransition(?:s|ed|ing)? (?:between|from|into)\b/i, 'transition between'],
   [/\b(?:pull|dig|take) out your\b/i, 'pull out your'],
-  [/\b(?:delve|tapestry|testament|realm|embark|foster|myriad|plethora|holistic|synergy|paramount|pivotal)\b/i, 'banned word'],
+  [/\b(?:delve[sd]?|delving|tapestry|testament|realm|embark(?:s|ed|ing)?|foster(?:s|ed|ing)?|myriad|plethora|holistic|synergy|paramount|pivotal)\b/i, 'banned word'],
   [/\b(?:is|are|was|were|isn't|aren't|wasn't|weren't)(?: not)? (?:just|merely|simply) (?:a|an|the|about)\b[^.]{0,80}[,;:—–-]\s*(?:it|they|this)(?:'s| is| are| was| were)\b/i, "it's not just X, it's Y"],
   [/\bmore than just\b/i, 'more than just'],
   [/\b(?:serves|served|stands|stood) as an? \b/i, 'serves as a'],
@@ -350,7 +350,7 @@ const BANNED_FOR_REWRITE =
   'fast-paced; ever-changing; mandate; subsequent; commence; facilitate; utilise; leverage; seamless; showcase; underscore; bolster; vibrant; in order to; in conclusion; landscape; navigate; crucial; undertake; transition between; plays a key role; ' +
   'the critical detail lies in; second nature; a stark reminder; in an era of; in a world where; when it comes to; ' +
   'the reality is; here is the thing; moreover; furthermore; additionally; it is important to note; delve; tapestry; ' +
-  'testament; realm; embark; foster; myriad; plethora; holistic; synergy; paramount; pivotal';
+  'testament; realm; embark (any form); foster (fosters, fostered, fostering); myriad; plethora; holistic; synergy; paramount; pivotal';
 
 /** Sentences (inside text, never across tags) that carry an AI pattern. */
 function sentencesWithTells(html: string): string[] {

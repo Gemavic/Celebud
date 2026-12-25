@@ -1596,7 +1596,7 @@ export function ArticleManagement() {
   // Sends the article body to the sub-editor pass (newsroom-ai, action
   // house_style), which rewrites only the sentences flagged as AI-written.
   // Quotations are left exactly as they are.
-  const fixHouseStyle = async () => {
+  const fixHouseStyle = async (): Promise<string | null> => {
     setSaving(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -1608,15 +1608,12 @@ export function ArticleManagement() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) throw new Error(data.error || `Request failed (${res.status})`);
-      setEditForm((f) => ({ ...f, content: data.html }));
-      const left = Array.isArray(data.remaining) ? data.remaining.length : 0;
-      alert(
-        left === 0
-          ? 'Done: the flagged sentences have been rewritten. Read them over, then press Save again.'
-          : `Rewrote what it could. ${left} phrase(s) still need a manual edit, usually inside a heading, a table or a sentence with formatting. Press Save again to see them.`
-      );
+      const html = String(data.html || '');
+      setEditForm((f) => ({ ...f, content: html }));
+      return html;
     } catch (err) {
       alert(`Could not rewrite automatically: ${err instanceof Error ? err.message : 'unknown error'}. Edit the flagged sentences by hand, or save anyway.`);
+      return null;
     } finally {
       setSaving(false);
     }
@@ -1676,7 +1673,8 @@ export function ArticleManagement() {
     // machine-written, whatever produced it (a drafting tool, pasted text or
     // the editor's own typing). The editor can have those sentences
     // rewritten in one click, or save anyway.
-    const aiTells = findAiTells(editForm.content || '');
+    let bodyHtml = editForm.content || '';
+    const aiTells = findAiTells(bodyHtml);
     if (aiTells.length > 0) {
       const fixNow = window.confirm(
         `This article contains wording that reads as AI-written:\n\n• ${aiTells.slice(0, 12).join('\n• ')}\n\n` +
@@ -1684,10 +1682,21 @@ export function ArticleManagement() {
           'Press Cancel for other options.'
       );
       if (fixNow) {
-        await fixHouseStyle();
-        return;
-      }
-      if (!window.confirm('Save anyway with this wording?\n\nOK = save as it is. Cancel = go back and edit.')) return;
+        // Rewrite, then carry straight on with the save: the editor should
+        // never be sent round in a loop by the same warning.
+        const rewritten = await fixHouseStyle();
+        if (rewritten === null) return;
+        const still = findAiTells(rewritten);
+        if (still.length > 0) {
+          if (!window.confirm(
+            `Rewrote what it could. ${still.length} phrase(s) still read as AI-written:\n\n• ${still.slice(0, 8).join('\n• ')}\n\n` +
+              'OK = save and publish anyway. Cancel = go back and edit them by hand.'
+          )) return;
+        } else if (!window.confirm('Done: the flagged sentences have been rewritten in plain English.\n\nOK = save now. Cancel = read the changes first, then press Save again.')) {
+          return;
+        }
+        bodyHtml = rewritten;
+      } else if (!window.confirm('Save anyway with this wording?\n\nOK = save as it is. Cancel = go back and edit.')) return;
     }
     setSaving(true);
     setPublishBlockedBy(null);
@@ -1717,7 +1726,7 @@ export function ArticleManagement() {
       // already pass their own 800-word + real-photo gate and are generated
       // with this structure built in.
       const compliance = applyGate
-        ? checkArticleCompliance(editForm.content, { isPinned: editForm.is_pinned, description: editForm.description || '' })
+        ? checkArticleCompliance(bodyHtml, { isPinned: editForm.is_pinned, description: editForm.description || '' })
         : null;
       const willPublish = !compliance || compliance.passed;
 
@@ -1740,7 +1749,7 @@ export function ArticleManagement() {
       // Originals get in-text links to related CelebUD originals
       // automatically the first time they are saved without any. If the
       // linking step fails for any reason, the article saves as written.
-      let content = editForm.content || '';
+      let content = bodyHtml;
       let autoLinked: AddedLink[] = [];
       if (isManual && content && !hasInternalLink(content)) {
         try {
