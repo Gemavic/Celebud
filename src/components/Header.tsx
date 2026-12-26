@@ -20,8 +20,10 @@ const NAV_LINKS: { label: string; to: string; desktop?: boolean; xlOnly?: boolea
   { label: 'Society', to: '/?category=society', desktop: false },
   { label: 'Entertainment', to: '/?category=entertainment' },
   { label: 'Fin-Advisor', to: '/fin-advisor' },
-  { label: 'Originals', to: '/originals', xlOnly: true },
-  { label: 'Trackers', to: '/trackers', xlOnly: true },
+  // Originals and Trackers do not fit in the desktop bar (it clipped them to
+  // "ORIGIN"); they stay in the menu and the footer.
+  { label: 'Originals', to: '/originals', desktop: false },
+  { label: 'Trackers', to: '/trackers', desktop: false },
   { label: 'Tributes', to: '/tributes/submit', desktop: false },
   { label: 'Business', to: '/?category=business', desktop: false },
   { label: 'Lifestyle', to: '/?category=lifestyle', desktop: false },

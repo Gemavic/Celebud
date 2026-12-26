@@ -404,6 +404,11 @@ function HomePage() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/originals" className="hover:text-white transition-colors">
+                    CelebUD Originals
+                  </Link>
+                </li>
+                <li>
                   <Link to="/trackers" className="hover:text-white transition-colors">
                     Naira &amp; Express Entry Trackers
                   </Link>
