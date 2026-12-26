@@ -719,7 +719,8 @@ ${sources.length ? `<h2>Sources</h2><ul>${sources.map((s) => `<li><a href="${esc
         .from('media_content')
         .select('id, slug, title, description, published_at, categories!inner(name, slug)')
         .eq('media_type', 'article')
-        .eq('is_published', true);
+        .eq('is_published', true)
+        .eq('is_tribute', false); // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
       // This hub is restricted to hand-written work, and that is not
       // fussiness -- it is the only thing that makes the page honest.
       //
@@ -811,6 +812,7 @@ ${items}
           .select('id, slug, title, description, published_at')
           .eq('author_id', author.id)
           .eq('is_published', true)
+          .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
           .order('published_at', { ascending: false })
           .limit(50);
 
@@ -988,6 +990,7 @@ ${ownFile
               .select('id, title, slug, description')
               .eq('media_type', 'article')
               .eq('is_published', true)
+              .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
               .eq('category_id', article.category_id)
               .neq('id', article.id)
               .order('published_at', { ascending: false })
@@ -1006,6 +1009,7 @@ ${ownFile
             .select('id, title, slug, description')
             .eq('media_type', 'article')
             .eq('is_published', true)
+            .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
             .order('published_at', { ascending: false })
             .limit(18);
           related = [
@@ -1148,6 +1152,7 @@ ${relatedHtml}`;
       .from('media_content')
       .select('id, slug, title, description, thumbnail_url, published_at, categories(name, slug)', { count: 'exact' })
       .eq('is_published', true)
+      .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
       .order('published_at', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
 

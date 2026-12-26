@@ -55,7 +55,8 @@ export function OriginalsPage() {
       )
       .eq('media_type', 'article')
       .eq('is_manual', true)
-      .eq('is_published', true);
+      .eq('is_published', true)
+      .eq('is_tribute', false); // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
 
     if (q) {
       // Strip PostgREST delimiters so punctuation in the search box cannot

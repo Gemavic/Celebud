@@ -65,6 +65,7 @@ export function Header() {
         .from('media_content')
         .select('id, title')
         .eq('is_published', true)
+        .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
         .ilike('title', `%${searchQuery.trim()}%`)
         .limit(5);
       if (data && data.length > 0) {

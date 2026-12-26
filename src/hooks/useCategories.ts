@@ -28,6 +28,7 @@ export function useSearchArticles(searchQuery: string) {
         .from('media_content')
         .select('*, categories(*), authors(*)')
         .eq('is_published', true)
+        .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
         .or(
           `title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`
         )

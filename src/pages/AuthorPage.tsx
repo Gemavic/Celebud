@@ -43,6 +43,7 @@ export function AuthorPage() {
           .select('id, slug, title, description, thumbnail_url, published_at, categories(name)')
           .eq('author_id', id)
           .eq('is_published', true)
+          .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
           .order('published_at', { ascending: false })
           .limit(30),
       ]);

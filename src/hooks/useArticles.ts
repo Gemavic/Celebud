@@ -28,6 +28,7 @@ export function useArticles(options: UseArticlesOptions = {}) {
           { count: 'exact' }
         )
         .eq('is_published', true)
+        .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
         .order('published_at', { ascending: false });
 
       if (category) {
@@ -66,6 +67,7 @@ export function useFeaturedArticles(limit = 5) {
         .select('*, categories(*), authors(*)')
         .eq('is_featured', true)
         .eq('is_published', true)
+        .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
         .gte('published_at', thirtyDaysAgo)
         .order('published_at', { ascending: false })
         .limit(limit);
@@ -91,6 +93,7 @@ export function useTrendingArticles(limit = 5) {
         .select('*, categories(*), authors(*)')
         .eq('is_trending', true)
         .eq('is_published', true)
+        .eq('is_tribute', false) // personal tributes: own pages only, not in lists (AdSense review, Dec 2026)
         .gte('published_at', thirtyDaysAgo)
         .order('views_count', { ascending: false })
         .limit(limit);
