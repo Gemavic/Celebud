@@ -349,7 +349,7 @@ export function ArticleDetail() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <Link
             to="/"
-            className="inline-flex items-center space-x-2 text-gray-600 hover:text-red-600 font-medium mb-6 transition-colors"
+            className="flex w-fit items-center space-x-2 text-gray-600 hover:text-red-600 font-medium mb-4 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
             <span>Back to Home</span>
@@ -397,7 +397,11 @@ export function ArticleDetail() {
               <div className="flex items-center space-x-1">
                 <Clock className="w-3.5 h-3.5" />
                 <time itemProp="datePublished" dateTime={article.published_at}>
-                  {formatDistanceToNow(article.published_at)}
+                  {/* Under a week old: "3h ago". Older: the full date, which
+                      reads as more trustworthy than "1mo ago". */}
+                  {Date.now() - new Date(article.published_at).getTime() < 7 * 24 * 3600 * 1000
+                    ? formatDistanceToNow(article.published_at)
+                    : new Date(article.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </time>
               </div>
               {article.content_updated_at && (

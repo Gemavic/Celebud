@@ -52,6 +52,9 @@ html.ssr #root{visibility:hidden;position:absolute;top:0;left:0;width:100%;heigh
 #ssr a{color:#dc2626}
 #ssr blockquote{border-left:4px solid #dc2626;margin:20px 0;padding:4px 16px;color:#4b5563;font-style:italic}
 #ssr table{border-collapse:collapse;width:100%}#ssr td,#ssr th{border:1px solid #e5e7eb;padding:6px}
+#ssr nav[aria-label="Categories"] ul{list-style:none;padding:0;margin:14px 0 28px;display:flex;flex-wrap:wrap;gap:8px}
+#ssr nav[aria-label="Categories"] li{font-size:13px;line-height:1}
+#ssr nav[aria-label="Categories"] a{display:inline-block;padding:7px 13px;border:1px solid #fecaca;border-radius:999px;background:#fef2f2;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:600}
 #ssr nav[aria-label="Related articles"]{border-top:1px solid #e5e7eb;margin-top:40px;padding-top:8px}
 #ssr footer{background:#111827;color:#d1d5db;padding:28px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 #ssr footer ul{max-width:1100px;margin:0 auto;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px 20px}

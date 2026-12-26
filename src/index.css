@@ -59,6 +59,11 @@
   margin: 0 0 1.25em;
   padding-left: 1.5em;
 }
+/* Tailwind's reset removes list markers; articles need them back. */
+.article-rich-content ul { list-style: disc; }
+.article-rich-content ol { list-style: decimal; }
+.article-rich-content ul ul { list-style: circle; }
+.article-rich-content li::marker { color: #dc2626; }
 
 .article-rich-content li {
   margin-bottom: 0.4em;

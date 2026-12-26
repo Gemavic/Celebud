@@ -71,6 +71,7 @@ Deno.serve(async (req: Request) => {
       .from('media_content')
       .select('*, categories(*), authors(*)', { count: 'exact' })
       .eq('is_published', true)
+      .eq('is_tribute', false) // personal tributes: own pages only, not in lists
       .order('published_at', { ascending: false });
 
     if (category) {

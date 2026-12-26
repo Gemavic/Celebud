@@ -12,6 +12,7 @@ const SHOW_FROM = new Date(2026, 11, 15); // 15 Dec 2026, local time
 const SHOW_UNTIL = new Date(2027, 0, 8); // up to the end of 7 Jan 2027
 const YEAR = 2027;
 const DISMISS_KEY = `celebud-greeting-closed-${YEAR}`;
+const DISMISS_KEY_NY = `celebud-newyear-closed-${YEAR}`;
 
 function Tree({ className = '' }: { className?: string }) {
   return (
@@ -30,36 +31,44 @@ function Tree({ className = '' }: { className?: string }) {
   );
 }
 
-function Message() {
+// From 1 January the ribbon switches to a New Year message by itself.
+const NEW_YEAR = new Date(YEAR, 0, 1);
+
+function Message({ newYear }: { newYear: boolean }) {
   return (
     <div className="flex items-center gap-5 pr-5 shrink-0" style={{ paddingLeft: '100vw' }} aria-hidden="true">
       <img src="/logo-badge.png" alt="" className="w-7 h-7 rounded-full bg-white p-0.5 shrink-0" />
       <span className="font-black tracking-tight whitespace-nowrap">
         Celeb<span className="text-yellow-300">UD</span>
       </span>
-      <Tree className="w-6 h-7 shrink-0" />
+      {newYear ? <span className="shrink-0 text-lg">🎆</span> : <Tree className="w-6 h-7 shrink-0" />}
       <span className="whitespace-nowrap font-semibold">
-        Merry Christmas and a Happy, Prosperous New Year {YEAR}!
+        {newYear ? `Happy New Year ${YEAR}!` : `Merry Christmas and a Happy, Prosperous New Year ${YEAR}!`}
       </span>
       <span className="text-yellow-300 shrink-0">✦</span>
       <span className="whitespace-nowrap">
-        To our numerous readers, clients, team and partners: thank you for being with us all year.
+        {newYear
+          ? 'To our numerous readers, clients, team and partners: thank you for reading with us. Here is to a prosperous year ahead.'
+          : 'To our numerous readers, clients, team and partners: thank you for being with us all year.'}
       </span>
-      <Tree className="w-6 h-7 shrink-0" />
+      {newYear ? <span className="shrink-0 text-lg">🥂</span> : <Tree className="w-6 h-7 shrink-0" />}
       <span className="whitespace-nowrap italic text-red-100">
-        Season&rsquo;s greetings from all of us at CelebUD
+        {newYear ? 'Best wishes for 2027 from all of us at CelebUD' : 'Season’s greetings from all of us at CelebUD'}
       </span>
-      <span className="text-yellow-300 shrink-0">❄</span>
+      <span className="text-yellow-300 shrink-0">{newYear ? '✨' : '❄'}</span>
     </div>
   );
 }
 
 export function SeasonalGreeting() {
+  const newYear = new Date() >= NEW_YEAR;
+  // Closing the Christmas message does not hide the New Year one.
+  const key = newYear ? DISMISS_KEY_NY : DISMISS_KEY;
   const [open, setOpen] = useState(() => {
     const now = new Date();
     if (now < SHOW_FROM || now >= SHOW_UNTIL) return false;
     try {
-      return localStorage.getItem(DISMISS_KEY) !== '1';
+      return localStorage.getItem(key) !== '1';
     } catch {
       return true;
     }
@@ -80,7 +89,7 @@ export function SeasonalGreeting() {
   const close = () => {
     setOpen(false);
     try {
-      localStorage.setItem(DISMISS_KEY, '1');
+      localStorage.setItem(key, '1');
     } catch {
       /* private mode: closes for this visit only */
     }
@@ -89,17 +98,17 @@ export function SeasonalGreeting() {
   return (
     <div
       role="region"
-      aria-label="Season's greetings"
+      aria-label={newYear ? 'New Year greetings' : "Season's greetings"}
       className="seasonal-greeting fixed bottom-0 left-0 right-0 z-40 h-11 text-white text-sm shadow-[0_-2px_12px_rgba(0,0,0,0.25)] flex items-center overflow-hidden"
     >
       <p className="sr-only">
-        Merry Christmas and a happy, prosperous New Year {YEAR} to all our readers, clients, team and partners, from
-        everyone at CelebUD.
+        {newYear ? `Happy New Year ${YEAR}` : `Merry Christmas and a happy, prosperous New Year ${YEAR}`} to all our readers,
+        clients, team and partners, from everyone at CelebUD.
       </p>
       <div className="seasonal-greeting__viewport flex-1 overflow-hidden h-full flex items-center">
         <div className="seasonal-greeting__track flex items-center">
-          <Message />
-          <Message />
+          <Message newYear={newYear} />
+          <Message newYear={newYear} />
         </div>
       </div>
       <button

@@ -54,6 +54,7 @@ Deno.serve(async (req: Request) => {
           .select("*, categories(*), authors(*)")
           .eq("is_featured", true)
           .eq("is_published", true)
+          .eq("is_tribute", false) // personal tributes: own pages only, not in lists
           .gte("published_at", thirtyDaysAgo)
           .order("published_at", { ascending: false })
           .limit(3),
@@ -64,6 +65,7 @@ Deno.serve(async (req: Request) => {
           .select("*, categories(*), authors(*)")
           .eq("is_trending", true)
           .eq("is_published", true)
+          .eq("is_tribute", false) // personal tributes: own pages only, not in lists
           .gte("published_at", thirtyDaysAgo)
           .order("views_count", { ascending: false })
           .limit(6),
@@ -74,6 +76,7 @@ Deno.serve(async (req: Request) => {
               .from("media_content")
               .select("*, categories(*), authors(*)")
               .eq("is_published", true)
+              .eq("is_tribute", false) // personal tributes: own pages only, not in lists
               .or(
                 `title.ilike.%${search}%,description.ilike.%${search}%`
               )
@@ -89,6 +92,7 @@ Deno.serve(async (req: Request) => {
                   { count: "exact" }
                 )
                 .eq("is_published", true)
+                .eq("is_tribute", false) // personal tributes: own pages only, not in lists
                 .order("published_at", { ascending: false });
               if (category) {
                 q = q.eq("categories.slug", category);
@@ -118,6 +122,7 @@ Deno.serve(async (req: Request) => {
           .select("*, categories(*), authors(*)")
           .eq("is_manual", true)
           .eq("is_published", true)
+          .eq("is_tribute", false) // personal tributes: own pages only, not in lists
           .order("published_at", { ascending: false })
           .limit(9),
       ]);
