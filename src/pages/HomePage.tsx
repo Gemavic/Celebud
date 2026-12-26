@@ -163,7 +163,7 @@ function HomePage() {
               <div>
                 <h2 className="text-2xl font-semibold text-gray-900">CelebUD Originals</h2>
                 <p className="text-gray-500 text-sm mt-1">
-                  Our own reporting, guides and tributes - written here, not gathered from elsewhere
+                  Our own reporting, guides and analysis, written here and not gathered from elsewhere
                 </p>
               </div>
               <Link

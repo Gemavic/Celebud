@@ -133,9 +133,11 @@ export function Header() {
                   <button
                     onClick={() => setShowUserMenu(!showUserMenu)}
                     className="flex items-center space-x-2 px-3 py-1 bg-white/10 text-white rounded hover:bg-white/20 transition-colors"
+                    aria-label="Account menu"
                   >
                     <User className="w-3.5 h-3.5" />
-                    <span className="text-xs font-semibold max-w-[9rem] truncate" title={profile?.username || undefined}>{(profile?.username || 'User').split('@')[0]}</span>
+                    {/* Phones: icon only, so the bar never runs off the screen. */}
+                    <span className="hidden sm:inline text-xs font-semibold max-w-[9rem] truncate" title={profile?.username || undefined}>{(profile?.username || 'User').split('@')[0]}</span>
                   </button>
                   {showUserMenu && (
                     <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg py-2 z-[60]">
