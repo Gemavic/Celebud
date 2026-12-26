@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { readShareSource, shareLink, stripShareTags } from '../utils/shareLink';
 import { supabase } from '../lib/supabase';
 import { MediaContentWithRelations } from '../lib/database.types';
 import { Header } from '../components/Header';
@@ -82,12 +83,18 @@ export function ArticleDetail() {
   useEffect(() => {
     if (!id) return;
 
+    // A visit from a link shared from CelebUD carries ?utm_source=<app>;
+    // it is recorded as "share:<app>" so WhatsApp, Telegram etc. are not
+    // lumped in with Direct. The database skips admins, bots and visits
+    // from the admin panel (increment_article_views_with_meta).
+    const shared = readShareSource();
     const incrementViews = async () => {
       await supabase.rpc('increment_article_views_with_meta' as any, {
         p_article_id: id,
-        p_referrer: document.referrer || null,
+        p_referrer: shared ? `share:${shared}` : (document.referrer || null),
         p_user_agent: navigator.userAgent || null,
       });
+      if (shared) stripShareTags();
     };
 
     incrementViews();
@@ -175,7 +182,7 @@ export function ArticleDetail() {
 
   const handleCopyLink = useCallback(() => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(window.location.href).then(() => {
+      navigator.clipboard.writeText(shareLink(window.location.href, 'copy')).then(() => {
         setLinkCopied(true);
         setTimeout(() => setLinkCopied(false), 2500);
       }).catch(() => {
@@ -194,7 +201,7 @@ export function ArticleDetail() {
   // back to copying the link with an Instagram-specific instruction.
   const handleInstagramShare = useCallback(async () => {
     if (!article) return;
-    const shareUrl = window.location.href;
+    const shareUrl = shareLink(window.location.href, 'instagram');
     const shareData: ShareData = { title: article.title, text: article.title, url: shareUrl };
 
     if (article.thumbnail_url && navigator.canShare) {
@@ -573,7 +580,7 @@ export function ArticleDetail() {
             <p className="text-gray-700 font-medium text-base mb-4 sm:mb-0">Share this article</p>
             <div className="flex items-center space-x-2">
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(article.title + ' - Read on CelebUD: ' + window.location.href)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(article.title + ' - Read on CelebUD: ' + shareLink(window.location.href, 'whatsapp'))}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-full bg-green-500 text-white hover:bg-green-600 transition-colors shadow-sm"
@@ -584,7 +591,7 @@ export function ArticleDetail() {
                 </svg>
               </a>
               <a
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`}
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareLink(window.location.href, 'facebook'))}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-sm"
@@ -593,7 +600,7 @@ export function ArticleDetail() {
                 <Facebook className="w-4 h-4" />
               </a>
               <a
-                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(article.title)}`}
+                href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareLink(window.location.href, 'x'))}&text=${encodeURIComponent(article.title)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-full bg-black text-white hover:bg-gray-800 transition-colors shadow-sm"
@@ -602,7 +609,7 @@ export function ArticleDetail() {
                 <Twitter className="w-4 h-4" />
               </a>
               <a
-                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`}
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareLink(window.location.href, 'linkedin'))}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-full bg-blue-700 text-white hover:bg-blue-800 transition-colors shadow-sm"
@@ -611,7 +618,7 @@ export function ArticleDetail() {
                 <Linkedin className="w-4 h-4" />
               </a>
               <a
-                href={`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(article.title)}`}
+                href={`https://t.me/share/url?url=${encodeURIComponent(shareLink(window.location.href, 'telegram'))}&text=${encodeURIComponent(article.title)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2.5 rounded-full bg-sky-500 text-white hover:bg-sky-600 transition-colors shadow-sm"

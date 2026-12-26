@@ -111,11 +111,13 @@ export function MetricsDashboard() {
       supabase
         .from('view_events')
         .select('id', { count: 'exact', head: true })
+        .eq('is_reader' as never, true as never) // readers only: no bots, no admin-panel visits
         .gte('viewed_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
 
       supabase
         .from('view_events')
         .select('id', { count: 'exact', head: true })
+        .eq('is_reader' as never, true as never) // readers only: no bots, no admin-panel visits
         .gte('viewed_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()),
 
       supabase.rpc('get_daily_views', { days_back: 14 } as any),
