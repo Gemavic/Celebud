@@ -46,7 +46,10 @@ export async function fetchPlanTopics(): Promise<PlanTopic[]> {
     .order('plan_date')
     .order('slot');
   if (error) throw error;
-  return ((data as PlanTopic[]) || []).filter((t) => (t.format || '').toLowerCase() !== 'update existing article');
+  const topics = ((data as PlanTopic[]) || []).filter((t) => (t.format || '').toLowerCase() !== 'update existing article');
+  // Topics marked timely in the calendar's Occasion column go first, keeping date order within each group.
+  const isTimely = (t: PlanTopic) => /timely/i.test((t as PlanTopic & { occasion?: string }).occasion || '');
+  return [...topics.filter(isTimely), ...topics.filter((t) => !isTimely(t))];
 }
 
 export function briefFor(t: PlanTopic): DraftBrief {
